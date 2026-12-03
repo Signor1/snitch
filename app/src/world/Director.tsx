@@ -14,7 +14,7 @@ const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-re
 
 type V3 = [number, number, number];
 type Shot = { pos: V3; target: V3; orbit?: number; cut?: boolean; smooth?: number };
-export type Scene = "title" | "city" | "run";
+export type Scene = "title" | "city" | "run" | "identity";
 
 /** Camera shots for each scene. */
 export function Director({ scene }: { scene: Scene }) {
@@ -55,7 +55,9 @@ export function Director({ scene }: { scene: Scene }) {
   };
 
   let s: Shot;
-  if (scene !== "run") s = { pos: [1.4, 2.0, 4.6], target: [0, 1.35, -0.3], orbit: 0.045 };
+  // picking a look: the boss, full length, by the back wall (see Hideout's Boss)
+  if (scene === "identity") s = { pos: [1.2, 1.7, 0.4], target: [3.35, 1.0, -2.75], smooth: 1.2 };
+  else if (scene !== "run") s = { pos: [1.4, 2.0, 4.6], target: [0, 1.35, -0.3], orbit: 0.045 };
   else if (cut) {
     if (cut.beat === "arrive") s = { pos: [X - 3.6, 3.4, -11.5], target: [X + 2.6, 1.0, -1], cut: true, orbit: 0.012 };
     else if (cut.beat === "inside") s = { pos: [I + 1.2, 2.5, 6.4], target: [I - 0.6, 1.0, -0.8], cut: true, orbit: 0.02 };

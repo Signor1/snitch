@@ -224,7 +224,7 @@ function Board() {
 
 /** Uses the look the player picked. */
 function Boss() {
-  const look = useProfile((s) => s.identity?.look ?? 0);
+  const look = useProfile((s) => s.preview ?? s.identity?.look ?? 0);
   const model = BOSS_LOOKS[look % BOSS_LOOKS.length].model;
   return (
     <group position={[3.35, 0, -2.75]} rotation={[0, -0.8, 0]}>

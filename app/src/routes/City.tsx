@@ -34,9 +34,7 @@ export default function City() {
           <p className="eyebrow text-violet">Port Solace · after dark</p>
           {me && (
             <button onClick={() => nav("/identity")} className="mt-3 flex items-center gap-3 rounded-full border border-line bg-ink/60 py-1.5 pr-4 pl-1.5 text-left hover:border-violet">
-              <span className="grid h-9 w-9 place-items-center rounded-full text-sm font-bold text-ink" style={{ background: CREW_TAGS[me.tag].color }}>
-                {me.boss[0]?.toUpperCase()}
-              </span>
+              <img src={BOSS_LOOKS[me.look].photo} alt="" width={40} height={40} className="h-10 w-10 rounded-full border-2 object-cover object-top" style={{ borderColor: CREW_TAGS[me.tag].color }} />
               <span>
                 <span className="block text-sm font-semibold leading-tight text-mist">{me.boss} · {BOSS_LOOKS[me.look].name}</span>
                 <span className="block text-sm leading-tight text-mist-dim">{me.crew}</span>

@@ -17,6 +17,7 @@ import { useTheme } from "./themes";
 function sceneFor(path: string): Scene {
   if (path === "/") return "title";
   if (path.startsWith("/run/")) return "run";
+  if (path === "/identity") return "identity";
   return "city";
 }
 
@@ -117,7 +118,8 @@ export default function World() {
         <Region x={0}>
           <Suspense fallback={null}>
             <Hideout />
-            <Crew />
+            {/* while you pick your look, the boss has the room to themselves */}
+            {scene !== "identity" && <Crew />}
           </Suspense>
         </Region>
         {/* the job sets are built in code: nothing to download, so they mount with the hideout */}
