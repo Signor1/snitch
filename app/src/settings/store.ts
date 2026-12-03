@@ -12,11 +12,12 @@ export interface Identity {
   tag: number;
 }
 
+/** `tag` is the boss's colour (an index into CREW_TAGS): the neon over the hideout and the badge by your name. */
 export const BOSS_LOOKS = [
-  { name: "The Don", line: "Old money. Older grudges.", seed: 11, model: "boss" },
-  { name: "The Widow", line: "Inherited the business. Improved it.", seed: 6, model: "boss_widow" },
-  { name: "The Kid", line: "Too young to be this careful.", seed: 9, model: "boss_kid" },
-  { name: "The Ghost", line: "No record. No photo. No mercy.", seed: 12, model: "boss_ghost" },
+  { name: "The Don", line: "Old money. Older grudges.", seed: 11, model: "boss", photo: "/art/looks/don.webp", tag: 1 },
+  { name: "The Widow", line: "Inherited the business. Improved it.", seed: 6, model: "boss_widow", photo: "/art/looks/widow.webp", tag: 3 },
+  { name: "The Kid", line: "Too young to be this careful.", seed: 9, model: "boss_kid", photo: "/art/looks/kid.webp", tag: 0 },
+  { name: "The Ghost", line: "No record. No photo. No mercy.", seed: 12, model: "boss_ghost", photo: "/art/looks/ghost.webp", tag: 2 },
 ] as const;
 export const CREW_TAGS = [
   { name: "Cyan", color: "#00e5ff" },
@@ -35,6 +36,9 @@ export interface Settings {
 interface State {
   identity?: Identity;
   settings: Settings;
+  /** The look being tried on, before it's saved: the hideout shows it. */
+  preview?: number;
+  setPreview(look?: number): void;
   setIdentity(i: Identity): void;
   set(p: Partial<Settings>): void;
 }
@@ -67,8 +71,11 @@ function apply(s: Settings) {
 
 export const useProfile = create<State>((set, get) => ({
   ...load(),
+  setPreview(preview) {
+    set({ preview });
+  },
   setIdentity(identity) {
-    set({ identity });
+    set({ identity, preview: undefined });
     save(get());
   },
   set(p) {

@@ -12,7 +12,7 @@ import { resumeWallet } from "./chain/store";
 
 resumeWallet();
 // Dev only: lets the world be inspected chapter by chapter from the console or a test browser.
-if (import.meta.env.DEV) void Promise.all([import("./game/store"), import("./game/data"), import("./game/modes"), import("./shell/film")]).then(([st, data, modes, film]) => Object.assign(window, { __snitch: { store: st.useSnitch, data, modes, film: film.useFilm } }));
+if (import.meta.env.DEV) void Promise.all([import("./game/store"), import("./game/data"), import("./game/modes"), import("./shell/film"), import("./settings/store")]).then(([st, data, modes, film, profile]) => Object.assign(window, { __snitch: { store: st.useSnitch, data, modes, film: film.useFilm, profile: profile.useProfile } }));
 const World = lazy(() => import("./world/World"));
 const screens = {
   City: () => import("./routes/City"),
@@ -49,7 +49,7 @@ createRoot(document.getElementById("root")!).render(
         <World />
       </Suspense>
       <Curtain />
-      <div className="scanlines pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+      <div className="scanlines pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_label]:pointer-events-auto [&_select]:pointer-events-auto [&_textarea]:pointer-events-auto">
         <Suspense fallback={<ScreenLoader />}>
           <Routes>
             <Route path="/" element={<Landing />} />
