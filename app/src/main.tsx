@@ -11,6 +11,8 @@ import { AssetBadge, ScreenLoader } from "./shell/Loader";
 import { resumeWallet } from "./chain/store";
 
 resumeWallet();
+// Dev only: lets the world be inspected chapter by chapter from the console or a test browser.
+if (import.meta.env.DEV) void Promise.all([import("./game/store"), import("./game/data"), import("./game/modes"), import("./shell/film")]).then(([st, data, modes, film]) => Object.assign(window, { __snitch: { store: st.useSnitch, data, modes, film: film.useFilm } }));
 const World = lazy(() => import("./world/World"));
 const screens = {
   City: () => import("./routes/City"),

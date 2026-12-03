@@ -1,10 +1,32 @@
-import { useGLTF } from "@react-three/drei";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { bake, MATERIAL, type Kind } from "./kit";
+import { PROPS } from "./props";
+
+const cache = new Map<string, Partial<Record<Kind, THREE.BufferGeometry>> & { box: THREE.Box3 }>();
+
+function build(name: string, o: { tint?: string; paint?: string; glow?: number; hide?: string[] }) {
+  const key = `${name}|${o.tint ?? ""}|${o.paint ?? ""}|${o.glow ?? ""}|${o.hide?.join() ?? ""}`;
+  let hit = cache.get(key);
+  if (!hit) {
+    const make = PROPS[name];
+    if (!make) throw new Error(`no low-poly prop called ${name}`);
+    const parts = make();
+    // fit by the whole prop, so hiding a part never resizes the rest
+    const box = new THREE.Box3();
+    for (const p of parts) {
+      p.g.computeBoundingBox();
+      box.union(p.g.boundingBox!);
+    }
+    hit = { ...bake(parts, o), box };
+    cache.set(key, hit);
+  }
+  return hit;
+}
 
 /**
- * Scanned model fitted to a size and stood on the floor. Library models have arbitrary
- * scale and pivot, so pass one target size in metres (height, width, depth or longest).
+ * A low-poly prop fitted to a size and stood on the floor. `url` names the prop (the old model paths still
+ * work); pass one target size in metres (height, width, depth or longest). One draw call per kind of part.
  */
 export function Prop({
   url,
@@ -23,69 +45,40 @@ export function Prop({
   width?: number;
   depth?: number;
   longest?: number;
-  /** Multiplies the model's own emissive. */
+  /** Brightness of lamps and screens. */
   emissive?: number;
-  /** Multiplied over the model's own colours. */
+  /** Multiplied over the prop's own colours. */
   tint?: string;
-  /** Body colour for a vehicle: replaces the paint, keeps glass, trim and lamps. */
+  /** Body colour for a vehicle. */
   paint?: string;
-  /** Node names to hide, e.g. a counter's goods once stolen. */
+  /** Parts to leave out, e.g. a counter's goods once stolen. */
   hide?: string[];
 } & Omit<React.ComponentProps<"group">, "children">) {
-  const gltf = useGLTF(url);
-  const { object, scale, offset } = useMemo(() => {
-    gltf.scene.traverse(plainGlass);
-    const object = gltf.scene.clone(true);
-    object.traverse((o) => {
-      if (hide?.includes(o.name)) o.visible = false;
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.castShadow = true;
-      m.receiveShadow = true;
-      if (paint && /paint|body/i.test((m.material as THREE.Material).name)) {
-        // a respray: the old colour and any baked glow go, the panel shape and gloss stay
-        const mat = (m.material = (m.material as THREE.MeshStandardMaterial).clone());
-        mat.map = null;
-        mat.emissiveMap = null;
-        mat.emissive.set("#000000");
-        mat.color.set(paint);
-      }
-      if (emissive !== undefined || tint) {
-        const mat = (m.material = (m.material as THREE.MeshStandardMaterial).clone());
-        if (emissive !== undefined) {
-          mat.emissiveIntensity = emissive;
-          if (mat.emissive.getHex() === 0) mat.emissive.set("#ffffff");
-        }
-        // Only opaque paint is tinted, not glass or lamps.
-        if (tint && mat.opacity >= 1 && !(mat as THREE.MeshPhysicalMaterial).transmission && !/glass|window|light|lamp|tire|tyre|wheel/i.test(mat.name)) mat.color.multiply(new THREE.Color(tint));
-      }
-    });
-    // Fit by the whole model so hiding a part never resizes the rest.
-    const box = new THREE.Box3().setFromObject(gltf.scene);
-    const size = box.getSize(new THREE.Vector3());
-    const scale = height ? height / size.y : width ? width / size.x : depth ? depth / size.z : (longest ?? 1) / Math.max(size.x, size.y, size.z);
-    const c = box.getCenter(new THREE.Vector3());
-    return { object, scale, offset: new THREE.Vector3(-c.x, -box.min.y, -c.z) };
-  }, [gltf.scene, height, width, depth, longest, emissive, tint, paint, hide?.join()]);
+  const name = url.split("/").pop()!.replace(/\.glb$/, "");
+  const hideKey = hide?.map((h) => h.replace(/^.*_(goods|glass|leaf)$/, "$1")).join();
+  const geo = useMemo(() => build(name, { tint, paint, glow: emissive === undefined ? undefined : 0.8 + emissive * 0.4, hide: hideKey?.split(",") }), [name, tint, paint, emissive, hideKey]);
+  const { scale, offset } = useMemo(() => {
+    const size = geo.box.getSize(new THREE.Vector3());
+    const scale = height ? height / size.y : width ? width / size.x : depth ? depth / size.z : longest ? longest / Math.max(size.x, size.y, size.z) : 1;
+    const c = geo.box.getCenter(new THREE.Vector3());
+    return { scale, offset: [-c.x, -geo.box.min.y, -c.z] as [number, number, number] };
+  }, [geo, height, width, depth, longest]);
   return (
     <group {...props}>
       <group scale={scale}>
-        <primitive object={object} position={offset} />
+        {(["solid", "glow", "glass"] as Kind[]).map((k) => geo[k] && <mesh key={k} geometry={geo[k]} material={MATERIAL[k]} position={offset} />)}
       </group>
     </group>
   );
 }
 
-/**
- * Scanned glass uses transmission, which makes three.js draw the whole scene a second time every frame just
- * to show what's behind it. Plain see-through glass looks the same at this size and costs nothing extra.
- */
-function plainGlass(o: THREE.Object3D) {
-  const mat = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined;
-  if (!mat?.isMeshPhysicalMaterial || !mat.transmission) return;
-  mat.opacity = Math.min(mat.opacity, 0.25 + 0.5 * (1 - mat.transmission));
-  mat.transmission = 0;
-  mat.transparent = true;
-  mat.depthWrite = false;
-  mat.needsUpdate = true;
+/** Frees every baked prop: call when leaving the game for good. */
+export function useDisposeProps() {
+  useEffect(
+    () => () => {
+      for (const g of cache.values()) (["solid", "glow", "glass"] as Kind[]).forEach((k) => g[k]?.dispose());
+      cache.clear();
+    },
+    [],
+  );
 }

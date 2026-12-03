@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { COP_LOOK, copModel } from "../game/looks";
 import { useSnitch, type Cut } from "../game/store";
@@ -8,6 +8,8 @@ import { Prop } from "./Prop";
 import { StreetSet } from "./StreetSet";
 import { seedOf } from "./places";
 import { Floodlights, Helicopter, Roadblock } from "./Raid";
+import { Practical } from "./Practical";
+import { useTheme } from "./themes";
 
 /** Street set, far from the hideout. */
 export const STREET_X = 80;
@@ -16,10 +18,12 @@ const HEAT = "#ff2d6f";
 const DOOR = new THREE.Vector3(6.6, 0.15, 1.3);
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
-function Rain() {
-  const ref = useRef<THREE.Points>(null);
+/** Rain, drizzle or snow from the chapter's theme; fog is in the scene fog. One draw call. */
+function Weather({ kind }: { kind: "rain" | "drizzle" | "snow" }) {
+  const snow = kind === "snow";
+  const n = kind === "drizzle" ? 500 : snow ? 900 : 1200;
+  const speed = snow ? 1.4 : kind === "drizzle" ? 9 : 14;
   const geo = useMemo(() => {
-    const n = 1400;
     const p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       p[i * 3] = (Math.random() - 0.5) * 26;
@@ -29,19 +33,21 @@ function Rain() {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(p, 3));
     return g;
-  }, []);
-  useFrame((_, dt) => {
-    const a = geo.attributes.position as THREE.BufferAttribute;
-    const arr = a.array as Float32Array;
-    for (let i = 1; i < arr.length; i += 3) {
-      arr[i] -= dt * 14;
-      if (arr[i] < 0) arr[i] += 12;
+  }, [n]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useFrame((st, dt) => {
+    const arr = (geo.attributes.position as THREE.BufferAttribute).array as Float32Array;
+    const t = st.clock.elapsedTime;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i + 1] -= dt * speed;
+      if (snow) arr[i] += Math.sin(t + i) * dt * 0.3;
+      if (arr[i + 1] < 0) arr[i + 1] += 12;
     }
-    a.needsUpdate = true;
+    geo.attributes.position.needsUpdate = true;
   });
   return (
-    <points ref={ref} geometry={geo}>
-      <pointsMaterial color="#b9a8de" size={0.035} transparent opacity={0.5} depthWrite={false} />
+    <points geometry={geo}>
+      <pointsMaterial color={snow ? "#ffffff" : "#b9a8de"} size={snow ? 0.07 : 0.035} transparent opacity={snow ? 0.85 : 0.5} depthWrite={false} />
     </points>
   );
 }
@@ -74,9 +80,9 @@ export type CarKind = "crew" | "patrol" | "unmarked" | "swat";
 
 /** The crew's van, a marked patrol car, an unmarked detective car, or a black SWAT van. */
 export function Car({ police = false, kind = police ? "patrol" : "crew", carRef, lit = true }: { police?: boolean; kind?: CarKind; carRef: React.RefObject<THREE.Group | null>; lit?: boolean }) {
-  const red = useRef<THREE.MeshStandardMaterial>(null);
-  const blue = useRef<THREE.MeshStandardMaterial>(null);
-  const dash = useRef<THREE.MeshStandardMaterial>(null);
+  const red = useRef<THREE.MeshToonMaterial>(null);
+  const blue = useRef<THREE.MeshToonMaterial>(null);
+  const dash = useRef<THREE.MeshToonMaterial>(null);
   useFrame((st) => {
     const on = Math.floor(st.clock.elapsedTime * 5) % 2 === 0;
     const k = lit ? 1 : 0;
@@ -93,12 +99,12 @@ export function Car({ police = false, kind = police ? "patrol" : "crew", carRef,
   const paint = kind === "patrol" ? "#eceef1" : kind === "unmarked" ? "#22252c" : kind === "swat" ? "#0f1114" : VAN_PAINTS[seedOf(job ?? "") % VAN_PAINTS.length];
   return (
     <group ref={carRef}>
-      <Prop url={sedan ? "/real/vehicles/saloon.glb" : "/real/vehicles/van.glb"} depth={len} paint={paint} />
+      <Prop url={sedan ? "saloon" : "van"} depth={len} paint={paint} />
       {kind === "unmarked" && (
         // a blue strobe behind the windscreen, nothing on the roof
         <mesh position={[0, 1.18, 0.55]}>
           <boxGeometry args={[0.7, 0.06, 0.1]} />
-          <meshStandardMaterial ref={dash} color="#1f6bff" emissive="#1f6bff" emissiveIntensity={9} toneMapped={false} />
+          <meshToonMaterial ref={dash} color="#1f6bff" emissive="#1f6bff" emissiveIntensity={9} toneMapped={false} />
         </mesh>
       )}
       {/* head and tail lamps */}
@@ -106,46 +112,46 @@ export function Car({ police = false, kind = police ? "patrol" : "crew", carRef,
         <group key={x}>
           <mesh position={[x * half * 1.05, sedan ? 0.66 : 0.95, len / 2 - 0.02]}>
             <boxGeometry args={[0.3, 0.1, 0.04]} />
-            <meshStandardMaterial color="#fff" emissive="#fff3d6" emissiveIntensity={5} toneMapped={false} />
+            <meshToonMaterial color="#fff" emissive="#fff3d6" emissiveIntensity={5} toneMapped={false} />
           </mesh>
           <mesh position={[x * half * 1.05, sedan ? 0.82 : 1.05, -len / 2 + 0.02]}>
             <boxGeometry args={[0.26, 0.09, 0.04]} />
-            <meshStandardMaterial color={HEAT} emissive="#ff1a2e" emissiveIntensity={2.4} toneMapped={false} />
+            <meshToonMaterial color={HEAT} emissive="#ff1a2e" emissiveIntensity={2.4} toneMapped={false} />
           </mesh>
         </group>
       ))}
-      <spotLight position={[0, 0.8, len / 2]} target-position={[0, 0, len / 2 + 8]} angle={0.5} penumbra={0.6} intensity={60} distance={18} color="#fff1d0" />
+      <Practical position={[0, 0.8, len / 2]} target-position={[0, 0, len / 2 + 8]} angle={0.5} penumbra={0.6} intensity={60} distance={18} color="#fff1d0" />
       {marked && (
         <>
           {[-1, 1].map((side) => (
             <mesh key={side} position={[side * (half + 0.012), 0.74, -0.15]} rotation={[0, (side * Math.PI) / 2, 0]}>
               <planeGeometry args={[1.9, 0.36]} />
-              <meshStandardMaterial map={liveryTexture()} roughness={0.35} metalness={0.2} />
+              <meshToonMaterial map={liveryTexture()} />
             </mesh>
           ))}
           {/* roof bar */}
           <mesh position={[0, roof + 0.03, -0.1]}>
             <boxGeometry args={[1.15, 0.05, 0.28]} />
-            <meshStandardMaterial color="#111318" roughness={0.4} />
+            <meshToonMaterial color="#111318" />
           </mesh>
           <mesh position={[-0.3, roof + 0.1, -0.1]}>
             <boxGeometry args={[0.5, 0.1, 0.24]} />
-            <meshStandardMaterial ref={red} color="#ff1a2e" emissive="#ff1a2e" emissiveIntensity={6} toneMapped={false} />
+            <meshToonMaterial ref={red} color="#ff1a2e" emissive="#ff1a2e" emissiveIntensity={6} toneMapped={false} />
           </mesh>
           <mesh position={[0.3, roof + 0.1, -0.1]}>
             <boxGeometry args={[0.5, 0.1, 0.24]} />
-            <meshStandardMaterial ref={blue} color="#1f6bff" emissive="#1f6bff" emissiveIntensity={6} toneMapped={false} />
+            <meshToonMaterial ref={blue} color="#1f6bff" emissive="#1f6bff" emissiveIntensity={6} toneMapped={false} />
           </mesh>
           {/* push bar */}
           {[-0.35, 0.35].map((x) => (
             <mesh key={x} position={[x, 0.55, len / 2 + 0.08]}>
               <boxGeometry args={[0.06, 0.5, 0.06]} />
-              <meshStandardMaterial color="#0c0d10" roughness={0.5} metalness={0.6} />
+              <meshToonMaterial color="#0c0d10" />
             </mesh>
           ))}
           <mesh position={[0, 0.66, len / 2 + 0.1]}>
             <boxGeometry args={[0.9, 0.06, 0.06]} />
-            <meshStandardMaterial color="#0c0d10" roughness={0.5} metalness={0.6} />
+            <meshToonMaterial color="#0c0d10" />
           </mesh>
         </>
       )}
@@ -262,8 +268,8 @@ export function Street() {
     return g;
   }, []);
   const bust = cut?.bust ?? "patrol";
-  // the weather changes from night to night: about one job in three is dry
-  const wet = !cut || seedOf(cut.job) % 3 !== 0;
+  // each chapter has its own weather (themes.ts)
+  const weather = useTheme().weather;
   const raiding = cut?.state === "tipped" && cut.beat === "exit";
   const kinds: [CarKind, CarKind] =
     bust === "detectives" ? ["unmarked", "unmarked"] : bust === "swat" || bust === "allin" ? ["swat", "patrol"] : ["patrol", "patrol"];
@@ -282,6 +288,7 @@ export function Street() {
       else if (state === "tipped") z = parkZ;
       else if (state === "clean") z = parkZ + Math.pow(Math.max(0, since - 0.7), 2) * 9;
       van.current.position.set(2.7, Math.sin(t * 22) * 0.004, z);
+      van.current.visible = state !== "idle";
     }
     // police: two cars close the street from both ends; in an ambush they were parked there all along
     const arrive = state !== "tipped" ? 0 : bust === "ambush" ? 1 : ease(since / 1.1);
@@ -289,6 +296,9 @@ export function Street() {
     copB.current?.position.set(0.4, 0, THREE.MathUtils.lerp(-40, -8.2, arrive));
     if (copA.current) copA.current.rotation.y = Math.PI + 0.5 * arrive;
     if (copB.current) copB.current.rotation.y = -0.35 * arrive;
+    // parked out of shot until called: drawing them would cost a dozen draw calls for nothing
+    if (copA.current) copA.current.visible = state === "tipped";
+    if (copB.current) copB.current.visible = state === "tipped";
     const flash = Math.floor(t * 5) % 2;
     const on = state === "tipped" && (bust !== "ambush" || since > 0.6) ? 1 : 0;
     if (red.current) red.current.intensity = on * (flash ? 90 : 6);
@@ -321,9 +331,9 @@ export function Street() {
       <points ref={cash} geometry={cashGeo} visible={false}>
         <pointsMaterial color={CYAN} size={0.12} transparent depthWrite={false} toneMapped={false} />
       </points>
-      <pointLight ref={red} position={[-1, 2.2, 3]} color={HEAT} intensity={0} distance={30} />
-      <pointLight ref={blue} position={[0.5, 2.2, -7]} color="#1f6bff" intensity={0} distance={30} />
-      {wet && <Rain />}
+      <Practical ref={red} position={[-1, 2.2, 3]} color={HEAT} intensity={0} distance={30} />
+      <Practical ref={blue} position={[0.5, 2.2, -7]} color="#1f6bff" intensity={0} distance={30} />
+      {(weather === "rain" || weather === "drizzle" || weather === "snow") && <Weather kind={weather} />}
     </group>
   );
 }

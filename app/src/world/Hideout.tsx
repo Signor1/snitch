@@ -5,16 +5,18 @@ import { useSnitch } from "../game/store";
 import { BOSS_LOOKS, CREW_TAGS, useProfile } from "../settings/store";
 import { Character } from "./Character";
 import { Prop } from "./Prop";
-import { useSurface } from "./pbr";
+import { toon } from "./kit";
+import { Batch } from "./Batch";
+import { Corner } from "./Corners";
+import { useTheme } from "./themes";
 import { Sign } from "./Venues";
+import { Practical } from "./Practical";
 
 /** Table height and radius in metres. */
 export const TABLE_H = 0.78;
 export const TABLE_R = 0.67;
 const CYAN = "#00e5ff";
 const HEAT = "#ff2d6f";
-const P = "/real/props/";
-const S = "/real/shop/";
 
 /** x spans -W..W, back wall at z = -D, open towards the camera. */
 const W = 5.6;
@@ -87,26 +89,28 @@ function useMapTexture() {
   }, []);
 }
 
-function useRugTexture() {
+function useRugTexture([base, trim]: [string, string]) {
   return useMemo(() => {
     const c = document.createElement("canvas");
     c.width = c.height = 512;
     const g = c.getContext("2d")!;
-    g.fillStyle = "#4a1418";
+    g.fillStyle = base;
     g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = "#b08a4a";
+    g.strokeStyle = trim;
     g.lineWidth = 10;
     g.strokeRect(26, 26, 460, 460);
     g.strokeStyle = "#20090b";
     g.lineWidth = 18;
     g.strokeRect(52, 52, 408, 408);
-    g.strokeStyle = "#8a6a3a";
+    g.strokeStyle = trim;
+    g.globalAlpha = 0.6;
     g.lineWidth = 4;
     for (let i = 0; i < 6; i++) {
       g.beginPath();
       g.ellipse(256, 256, 40 + i * 30, 26 + i * 20, 0, 0, 6.28);
       g.stroke();
     }
+    g.globalAlpha = 1;
     const r = g.createRadialGradient(256, 256, 20, 256, 256, 260);
     r.addColorStop(0, "rgba(255,230,200,0.12)");
     r.addColorStop(1, "rgba(0,0,0,0)");
@@ -119,7 +123,7 @@ function useRugTexture() {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
-  }, []);
+  }, [base, trim]);
 }
 
 function PlanningTable() {
@@ -134,11 +138,11 @@ function PlanningTable() {
   const top = TABLE_H + 0.004;
   return (
     <group>
-      <Prop url={P + "round_table.glb"} height={TABLE_H} />
+      <Prop url="round_table" height={TABLE_H} />
       {/* the map */}
       <mesh position={[0, top, 0]} rotation={[-Math.PI / 2, 0, 0.12]} receiveShadow>
         <planeGeometry args={[1.0, 0.72]} />
-        <meshStandardMaterial map={map} roughness={0.9} />
+        <meshToonMaterial map={map} />
       </mesh>
       {[...Array(jobs)].map((_, i) => {
         const p = pinAt(i);
@@ -148,11 +152,11 @@ function PlanningTable() {
           <group key={i} position={[p.x, top, p.z]}>
             <mesh position={[0, 0.03, 0]}>
               <cylinderGeometry args={[0.003, 0.003, 0.06, 6]} />
-              <meshStandardMaterial color="#bfc3c8" metalness={1} roughness={0.3} />
+              <meshToonMaterial color="#bfc3c8" />
             </mesh>
             <mesh ref={next ? pin : undefined} position={[0, 0.065, 0]}>
               <sphereGeometry args={[0.014, 16, 12]} />
-              <meshStandardMaterial color={next ? CYAN : done ? "#4a4f57" : "#c23a3a"} emissive={next ? CYAN : "#000000"} emissiveIntensity={next ? 2.6 : 0} toneMapped={!next} />
+              <meshToonMaterial color={next ? CYAN : done ? "#4a4f57" : "#c23a3a"} emissive={next ? CYAN : "#000000"} emissiveIntensity={next ? 2.6 : 0} toneMapped={!next} />
             </mesh>
             {done && (
               <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0.7]}>
@@ -163,17 +167,17 @@ function PlanningTable() {
           </group>
         );
       })}
-      {next(job, jobs) && <pointLight position={[pinAt(job).x, top + 0.2, pinAt(job).z]} color={CYAN} intensity={0.6} distance={0.8} />}
+      {next(job, jobs) && <Practical position={[pinAt(job).x, top + 0.2, pinAt(job).z]} color={CYAN} intensity={0.6} distance={0.8} />}
       {/* cash, a pistol, a pack of cigarettes, a bottle */}
       {[...Array(5)].map((_, i) => (
         <mesh key={i} position={[0.36 + (i % 2) * 0.04, top + 0.018 + Math.floor(i / 2) * 0.026, 0.3 - (i % 3) * 0.02]} rotation={[0, 0.3 + i * 0.2, 0]} castShadow>
           <boxGeometry args={[0.155, 0.024, 0.068]} />
-          <meshStandardMaterial color="#7d9a82" roughness={0.85} />
+          <meshToonMaterial color="#7d9a82" />
         </mesh>
       ))}
-      <Prop url={P + "pistol.glb"} longest={0.2} position={[-0.34, top, 0.34]} rotation={[0, 2.1, 0]} />
-      <Prop url={P + "cigarette_pack.glb"} longest={0.09} position={[-0.48, top, -0.2]} rotation={[0, 0.6, 0]} />
-      <Prop url={P + "bottles.glb"} longest={0.32} position={[0.36, top, -0.36]} rotation={[0, 1, 0]} />
+      <Prop url="pistol" longest={0.2} position={[-0.34, top, 0.34]} rotation={[0, 2.1, 0]} />
+      <Prop url="cigarette_pack" longest={0.09} position={[-0.48, top, -0.2]} rotation={[0, 0.6, 0]} />
+      <Prop url="bottles" longest={0.32} position={[0.36, top, -0.36]} rotation={[0, 1, 0]} />
     </group>
   );
 }
@@ -193,17 +197,17 @@ function Board() {
       <group>
         <mesh>
           <boxGeometry args={[0.04, 1.5, 2.4]} />
-          <meshStandardMaterial color="#8a6438" roughness={1} />
+          <meshToonMaterial color="#8a6438" />
         </mesh>
         {shown.map((p, i) => (
           <group key={i} position={[0.025, p.y, p.z]} rotation={[p.r, 0, 0]}>
             <mesh rotation={[0, Math.PI / 2, 0]}>
               <planeGeometry args={[0.26, 0.2]} />
-              <meshStandardMaterial color="#ece6d6" roughness={0.9} />
+              <meshToonMaterial color="#ece6d6" />
             </mesh>
             <mesh position={[0.01, 0.11, 0]}>
               <sphereGeometry args={[0.012, 10, 8]} />
-              <meshStandardMaterial color="#c4232b" />
+              <meshToonMaterial color="#c4232b" />
             </mesh>
           </group>
         ))}
@@ -232,10 +236,12 @@ function Boss() {
 }
 
 export function Hideout() {
-  const brick = useSurface("brick_dark", [W * 2, H], 2.2);
-  const side = useSurface("brick_red", [D * 2, H], 2.2, { color: "#8a8a8a" });
-  const floor = useSurface("concrete_wall", [W * 2, D * 2 + 4], 3, { color: "#9a958c", roughness: 0.9 });
-  const rug = useRugTexture();
+  const theme = useTheme();
+  const look = theme.hideout;
+  const brick = toon(look.wall);
+  const side = toon(look.side);
+  const floor = toon(look.floor);
+  const rug = useRugTexture(look.rug);
   const crewName = useProfile((s) => s.identity?.crew) || "Port Solace";
   const tag = useProfile((s) => CREW_TAGS[s.identity?.tag ?? 1]?.color ?? "#9d5cff");
   const heat = useSnitch((s) => s.heat);
@@ -244,7 +250,7 @@ export function Hideout() {
   const tv = useRef<THREE.PointLight>(null);
   const red = useRef<THREE.PointLight>(null);
   const blue = useRef<THREE.PointLight>(null);
-  const pipe = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3d3a36", metalness: 0.7, roughness: 0.55 }), []);
+  const pipe = toon("#3d3a36");
 
   useFrame((st, dt) => {
     const t = st.clock.elapsedTime;
@@ -261,13 +267,14 @@ export function Hideout() {
 
   return (
     <group>
+      <Batch version={theme.place}>
       {/* shell */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 2 - 0]} material={floor} receiveShadow>
         <planeGeometry args={[W * 2, D * 2 + 4]} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, -0.2]} receiveShadow>
         <planeGeometry args={[3.6, 2.6]} />
-        <meshStandardMaterial map={rug} roughness={1} />
+        <meshToonMaterial map={rug} />
       </mesh>
       <mesh position={[0, H / 2, -D]} material={brick} receiveShadow>
         <planeGeometry args={[W * 2, H]} />
@@ -280,7 +287,7 @@ export function Hideout() {
       </mesh>
       <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[W * 2, D * 2]} />
-        <meshStandardMaterial color="#141210" roughness={1} />
+        <meshToonMaterial color="#141210" />
       </mesh>
       {/* ceiling pipes */}
       {[-1.6, -1.35, 2.1].map((z, i) => (
@@ -289,56 +296,43 @@ export function Hideout() {
         </mesh>
       ))}
 
-      <PlanningTable />
-      <Prop url={P + "hanging_lamp.glb"} height={0.9} position={[0, H - 0.9, 0]} emissive={2.4} />
-      <spotLight ref={lamp} position={[0, H - 0.95, 0]} angle={0.85} penumbra={0.6} intensity={24} distance={7} decay={2} color="#ffd29a" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.05} target-position={[0, 0, 0]} />
+      <Prop url="hanging_lamp" height={0.9} position={[0, H - 0.9, 0]} emissive={2.4} />
+      <Practical ref={lamp} position={[0, H - 0.95, 0]} angle={0.85} penumbra={0.6} intensity={24} distance={7} decay={2} color="#ffd29a" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.05} target-position={[0, 0, 0]} />
 
       {/* crew name in neon, and the eye over the keyhole */}
       <Sign text={crewName.toUpperCase()} color={tag} width={4.2} position={[0, 2.75, -D + 0.04]} />
-      <pointLight position={[0, 2.7, -D + 0.6]} color={tag} intensity={7} distance={5} />
+      <Practical position={[0, 2.7, -D + 0.6]} color={tag} intensity={7} distance={5} />
 
-      {/* back wall: shelves, crates, safe */}
-      <group position={[-3.9, 0, -D + 0.32]}>
-        <Prop url={P + "steel_shelves.glb"} height={2.05} />
-        <Prop url={P + "cardboard_box.glb"} longest={0.45} position={[0, 1.05, 0]} rotation={[0, 0.3, 0]} />
-        <Prop url={P + "suitcase.glb"} longest={0.6} position={[0, 0.55, 0]} rotation={[0, -0.2, 0]} />
-        <Prop url={S + "toolbox.glb"} longest={0.5} position={[0, 1.55, 0]} rotation={[0, 0.2, 0]} />
-      </group>
-      <group position={[-2.65, 0, -D + 0.32]}>
-        <Prop url={P + "steel_shelves.glb"} height={2.05} />
-        <Prop url={P + "boombox.glb"} longest={0.5} position={[0, 1.05, 0]} rotation={[0, -0.2, 0]} />
-        <Prop url={P + "bottles.glb"} longest={0.45} position={[0, 0.55, 0]} />
-        <Prop url={P + "cardboard_box.glb"} longest={0.4} position={[0, 1.55, 0]} rotation={[0, 0.5, 0]} />
-      </group>
-      <Prop url={S + "safe.glb"} height={1.2} position={[3.1, 0, -D + 0.5]} rotation={[0, -0.25, 0]} />
-      <group position={[4.5, 0, -D + 0.75]} rotation={[0, -0.5, 0]}>
-        <Prop url={P + "pallet.glb"} longest={1.2} />
-        <Prop url={P + "wooden_crate.glb"} longest={0.95} position={[0, 0.14, 0]} />
-        <Prop url={P + "wooden_crate.glb"} longest={0.7} position={[0.05, 0.86, 0]} rotation={[0, 0.4, 0]} />
-      </group>
-      <Prop url={P + "barrel.glb"} height={0.9} position={[-W + 0.5, 0, -0.9]} />
-      <Prop url={P + "aircon_unit.glb"} longest={0.8} position={[-W + 0.25, 2.5, 0.8]} rotation={[0, Math.PI / 2, 0]} />
-      <Prop url={P + "security_camera.glb"} longest={0.4} position={[W - 0.25, 2.9, -D + 0.3]} rotation={[0.3, -Math.PI * 0.75, 0]} />
-      <Prop url={S + "wall_clock.glb"} longest={0.4} position={[2.6, 2.6, -D + 0.04]} />
+      {/* the corner that says which chapter this is */}
+      <Corner kind={look.kind} />
+      <mesh position={[0, 0.02, -D + 0.02]}>
+        <boxGeometry args={[W * 2, 0.04, 0.04]} />
+        <meshBasicMaterial color={look.neon} toneMapped={false} />
+      </mesh>
+      <Prop url="aircon_unit" longest={0.8} position={[-W + 0.25, 2.5, 0.8]} rotation={[0, Math.PI / 2, 0]} />
+      <Prop url="security_camera" longest={0.4} position={[W - 0.25, 2.9, -D + 0.3]} rotation={[0.3, -Math.PI * 0.75, 0]} />
+      <Prop url="wall_clock" longest={0.4} position={[2.6, 2.6, -D + 0.04]} />
 
       {/* corner desk: laptop, TV, police scanner */}
       <group position={[3.75, 0, 0.7]} rotation={[0, -Math.PI / 2, 0]}>
-        <Prop url={P + "metal_desk.glb"} width={1.5} />
-        <Prop url={S + "laptop.glb"} longest={0.36} position={[-0.3, 0.76, 0]} rotation={[0, 0.3, 0]} />
-        <Prop url={S + "tv_crt.glb"} width={0.48} position={[0.38, 0.76, -0.05]} rotation={[0, -0.3, 0]} />
-        <pointLight ref={tv} position={[0.3, 1.0, 0.5]} color="#9fc3ff" intensity={1.2} distance={2.2} />
+        <Prop url="metal_desk" width={1.5} />
+        <Prop url="laptop" longest={0.36} position={[-0.3, 0.76, 0]} rotation={[0, 0.3, 0]} />
+        <Prop url="tv_crt" width={0.48} position={[0.38, 0.76, -0.05]} rotation={[0, -0.3, 0]} />
+        <Practical ref={tv} position={[0.3, 1.0, 0.5]} color="#9fc3ff" intensity={1.2} distance={2.2} />
         <mesh position={[-0.6, 0.79, 0.15]}>
           <boxGeometry args={[0.12, 0.05, 0.08]} />
-          <meshStandardMaterial color="#1a1a1c" emissive={heat >= 2 ? HEAT : "#3dff8a"} emissiveIntensity={0.9} />
+          <meshToonMaterial color="#1a1a1c" emissive={heat >= 2 ? HEAT : "#3dff8a"} emissiveIntensity={0.9} />
         </mesh>
       </group>
-      <Prop url={P + "chair_leather.glb"} height={1.0} position={[3.0, 0, 0.75]} rotation={[0, Math.PI / 2 + 0.3, 0]} />
+      <Prop url="chair_leather" height={1.0} position={[3.0, 0, 0.75]} rotation={[0, Math.PI / 2 + 0.3, 0]} />
+      </Batch>
 
+      <PlanningTable />
       <Board />
       <Boss />
 
-      <pointLight ref={red} position={[-3.5, 2.6, 2]} color={HEAT} intensity={0} distance={14} />
-      <pointLight ref={blue} position={[3.5, 2.6, 2]} color="#1f6bff" intensity={0} distance={14} />
+      <Practical ref={red} position={[-3.5, 2.6, 2]} color={HEAT} intensity={0} distance={14} />
+      <Practical ref={blue} position={[3.5, 2.6, 2]} color="#1f6bff" intensity={0} distance={14} />
     </group>
   );
 }

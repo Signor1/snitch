@@ -74,7 +74,7 @@ export function Director({ scene }: { scene: Scene }) {
   else if ((tool !== "team" || busy === "tail" || busy === "accuse") && selected.length === 1) {
     const [x, y, z] = at(selected[0]);
     s = { pos: [x * 0.5, 1.8, z + 2.9], target: [x * 0.9, y - 0.05, z], smooth: 1.1 };
-  } else s = { pos: [0, 2.2, 4.5], target: [0, 1.3, -0.45] };
+  } else s = { pos: [0, 2.5, 5.4], target: [0, 1.2, -0.45] }; // wide enough that the seat cards sit below the crew
 
   useEffect(() => {
     camera.fov = portrait ? Math.min(66, 40 / Math.max(aspect, 0.55)) : 40;
