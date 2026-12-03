@@ -27,7 +27,7 @@ export function NoteCard() {
           role="status"
         >
           <p className={clsx("display-soft text-base", note.tone === "bad" ? "text-heat" : note.tone === "good" ? "text-cyan" : "text-mist")}>{note.title}</p>
-          <p className="mt-0.5 text-sm text-mist-dim">{note.body}</p>
+          <p className="mt-0.5 text-base text-mist-dim">{note.body}</p>
         </motion.div>
       )}
     </AnimatePresence>
@@ -48,8 +48,8 @@ export function Phone() {
       {show && taunt && (
         <motion.div initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 60, opacity: 0 }} className="panel pointer-events-none fixed top-28 right-4 z-30 w-64 rounded-2xl px-3.5 py-2.5 sm:right-8">
           <p className="eyebrow text-heat">{taunt.from === "echo" ? "Unknown number" : "Det. Insp. Hale"}</p>
-          <p className="mt-1 text-sm text-mist">“{taunt.text}”</p>
-          <p className="mt-1 text-[11px] text-mist-faint">{taunt.from === "echo" ? "Echo" : "Hale"}</p>
+          <p className="mt-1 text-base text-mist">“{taunt.text}”</p>
+          <p className="mt-1 text-xs text-mist-dim">{taunt.from === "echo" ? "Echo" : "Hale"}</p>
         </motion.div>
       )}
     </AnimatePresence>

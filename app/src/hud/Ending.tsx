@@ -64,27 +64,27 @@ export function Ending() {
         <h2 className="display mt-1 text-5xl text-mist" style={{ textShadow: "0 0 36px rgb(255 45 111 / 0.55)" }}>
           {nobody ? "Clean table." : names.join(" & ")}
         </h2>
-        <p className="mt-1 text-sm text-mist-dim">
+        <p className="mt-1 text-base text-mist-dim">
           {nobody
-            ? "The tip-offs came from outside the crew. Everyone you accused was loyal."
+            ? "The tip-offs came from outside the crew. Everyone you called out was loyal."
             : names.length > 1
               ? `${names[1]} ${chapter.rules?.recruitAt !== undefined ? "was turned partway through" : "was talking too"}. ${e.caught ? "You caught one in time." : "Neither was caught."}`
               : `${crew[e.snitch]?.role}. ${e.caught ? "You saw it in time." : "It was them all along."}`}
-          {e.skimmer !== null && ` The skimmer was ${crew[e.skimmer]?.name}.`}
+          {e.skimmer !== null && ` The pickpocket was ${crew[e.skimmer]?.name}.`}
         </p>
 
         <div className="my-5 h-px bg-line" />
         <p className="display-soft text-2xl text-mist">{title}</p>
         <p className="num neon-cyan mt-1 text-4xl text-cyan">{money(e.payout)}</p>
-        <p className="mt-1 text-xs text-mist-faint">
-          {e.raided ? `Three heat. They took the ${money(e.bag)} you were carrying.` : `${money(e.bag)} of ${money(totalTake(chapter))} possible${mode.mult > 1 ? ` · ${mode.name} x${mode.mult}` : ""}`}
+        <p className="mt-1 text-sm text-mist-dim">
+          {e.raided ? `Busted. They took the ${money(e.bag)} of loot you were carrying.` : `${money(e.bag)} of ${money(totalTake(chapter))} possible${mode.mult > 1 ? ` · ${mode.name} x${mode.mult}` : ""}`}
         </p>
         <div className="mt-4">
           <StarRow n={e.stars} />
         </div>
         {side && newBest && <p className="eyebrow mt-3 text-cyan">New best in this browser</p>}
-        <p className="mt-3 text-[11px] text-mist-faint">
-          {side ? "Practice table: the same rules as the contract." : "The snitch was sealed before your first move. This reveal comes with proof."}
+        <p className="mt-3 text-sm text-mist-dim">
+          {!onChain ? "🔓 Practice table: same rules as the contract, but the snitch was kept in your browser." : "🔓 The snitch was sealed on-chain before your first move. This reveal comes with Zama's proof: nobody could change it."}
           {onChain && address && (
             <>
               {" "}
@@ -94,7 +94,7 @@ export function Ending() {
             </>
           )}
         </p>
-        <button onClick={() => void share()} className="mt-3 text-sm text-mist underline-offset-4 hover:text-cyan hover:underline">
+        <button onClick={() => void share()} className="mt-2 h-11 px-3 text-base text-mist underline-offset-4 hover:text-cyan hover:underline">
           {shared ?? "Share this run"}
         </button>
 
@@ -103,7 +103,7 @@ export function Ending() {
             City
           </Button>
           <Button kind={e.stars > 0 && next ? "ghost" : "cyan"} className="flex-1" onClick={() => start(chapter.id)}>
-            Run it back
+            Play again
           </Button>
           {e.stars > 0 && next && (
             <Button kind="cyan" className="flex-[1.4]" onClick={finish}>

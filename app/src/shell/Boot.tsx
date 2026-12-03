@@ -14,10 +14,10 @@ export const useBoot = create<{ started: boolean; start(): void }>((set) => ({
 const TIPS = [
   "Police after a job usually means the snitch was on that team. Usually.",
   "A clean job does not clear anyone. The snitch sometimes keeps quiet.",
-  "Accuse the right person and your bag doubles.",
-  "Three heat and the crew is raided. You lose everything you carried.",
-  "Tails can be wrong. The wiretap never is.",
-  "You can always walk away with what's in the bag.",
+  "Call out the right person and your loot doubles.",
+  "Wanted 3 means busted. You lose all your loot.",
+  "Follows can be wrong. The phone tap never is.",
+  "You can always cash out and keep your loot.",
   "The big jobs need more people. Find the snitch before then.",
 ];
 

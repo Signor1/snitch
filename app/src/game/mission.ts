@@ -43,8 +43,8 @@ export const EVENTS: Record<string, Event> = {
     from: "Lookout",
     line: "Patrol car just turned onto the street. Slow. Real slow.",
     choices: [
-      { label: "Wait it out", hint: "Safer. Less time inside: smaller take.", take: 0.85, risk: -1 },
-      { label: "Go now", hint: "Full take. They might look this way.", take: 1, risk: 1 },
+      { label: "Wait it out", hint: "Safer. Less time inside: less loot.", take: 0.85, risk: -1 },
+      { label: "Go now", hint: "Full loot. They might look this way.", take: 1, risk: 1 },
     ],
     fallback: 0,
   },
@@ -53,7 +53,7 @@ export const EVENTS: Record<string, Event> = {
     from: "Muscle",
     line: "The clerk's hand just went under the counter.",
     choices: [
-      { label: "Grab and run", hint: "Take what's in reach. Half the take, no risk.", take: 0.5, risk: 0 },
+      { label: "Grab and run", hint: "Take what's in reach. Half the loot, no risk.", take: 0.5, risk: 0 },
       { label: "Finish it", hint: "Everything, if that wasn't the silent alarm.", take: 1.1, risk: 1 },
     ],
     fallback: 0,
@@ -94,7 +94,7 @@ export const EVENTS: Record<string, Event> = {
     line: "Footsteps upstairs. Someone's home.",
     choices: [
       { label: "Freeze and wait", hint: "They'll go back to bed. Probably. Less time.", take: 0.8, risk: -1 },
-      { label: "Keep working, quietly", hint: "Full take if they stay upstairs.", take: 1, risk: 1 },
+      { label: "Keep working, quietly", hint: "Full loot if they stay upstairs.", take: 1, risk: 1 },
     ],
     fallback: 0,
   },
@@ -103,7 +103,7 @@ export const EVENTS: Record<string, Event> = {
     from: "Hacker",
     line: "There's a second alarm panel. Not on the plans.",
     choices: [
-      { label: "Cut the power to it", hint: "It goes quiet. Takes time: smaller take.", take: 0.85, risk: -1 },
+      { label: "Cut the power to it", hint: "It goes quiet. Takes time: less loot.", take: 0.85, risk: -1 },
       { label: "Leave it alone", hint: "Hope nobody's watching it.", take: 1, risk: 1 },
     ],
     fallback: 0,
@@ -123,8 +123,8 @@ export const EVENTS: Record<string, Event> = {
     from: "Lookout",
     line: "Floodlights on the yard just came on. Timer, or someone flipped them?",
     choices: [
-      { label: "Pull back and wait", hint: "Safer. You lose time and some of the take.", take: 0.8, risk: -1 },
-      { label: "Push on in the dark corners", hint: "Full take. Very exposed.", take: 1, risk: 1 },
+      { label: "Pull back and wait", hint: "Safer. You lose time and some of the loot.", take: 0.8, risk: -1 },
+      { label: "Push on in the dark corners", hint: "Full loot. Very exposed.", take: 1, risk: 1 },
     ],
     fallback: 0,
   },
@@ -133,7 +133,7 @@ export const EVENTS: Record<string, Event> = {
     from: "radio",
     line: "Police radio: \"All units, possible disturbance, harbour district.\"",
     choices: [
-      { label: "Abort the extra", hint: "Leave the last load behind. Less take.", take: 0.75, risk: -1 },
+      { label: "Abort the extra", hint: "Leave the last load behind. Less loot.", take: 0.75, risk: -1 },
       { label: "Load everything", hint: "Two more minutes. Could be nothing.", take: 1.15, risk: 1 },
     ],
     fallback: 0,
@@ -167,8 +167,8 @@ export interface Contact {
 }
 export const CONTACTS: Contact[] = [
   { id: "cop", name: "The bent cop", body: "Plain bad luck is less likely on this job. Stacks with a paid-off patrol.", rep: 20_000 },
-  { id: "fence", name: "The fence", body: "Moves the goods for more: +15% take on this job.", rep: 60_000 },
-  { id: "wheel", name: "The wheelman", body: "If the police come, nobody gets picked up on the way out.", rep: 150_000 },
+  { id: "fence", name: "The fence", body: "Moves the goods for more: +15% loot on this job.", rep: 60_000 },
+  { id: "wheel", name: "The wheelman", body: "If the police come, nobody gets locked up on the way out.", rep: 150_000 },
 ];
 
 export interface Plan {

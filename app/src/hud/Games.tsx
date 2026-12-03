@@ -349,7 +349,7 @@ export function HandsOn() {
   const G = GAMES[prompt.game];
   return (
     <motion.div key={prompt.at} className="overlay pointer-events-auto z-30 bg-ink/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div initial={{ y: 24, scale: 0.97 }} animate={{ y: 0, scale: 1 }} className="w-full max-w-xl">
+      <motion.div data-guide="game" initial={{ y: 24, scale: 0.97 }} animate={{ y: 0, scale: 1 }} className="w-full max-w-xl">
         <G easy={prompt.easy} skilled={prompt.skilled} done={(n) => answer(n, prompt.at)} />
         {prompt.skilled && <p className="mt-2 text-center text-xs text-cyan">The right person is on this: it's easier.</p>}
       </motion.div>

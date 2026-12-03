@@ -78,15 +78,15 @@ export function taskCopy(t: Task, crew: Member[]): { title: string; body: string
   const who = (m: number) => crew[m] ?? PEOPLE.vex;
   switch (t.kind) {
     case "need":
-      return { title: `Needs ${who(t.member).name}`, body: `Only your ${who(t.member).role.toLowerCase()} can do this one. ${who(t.member).name} must be on the team.` };
+      return { title: `Needs ${who(t.member).name}`, body: `Only your ${who(t.member).role.toLowerCase()} can do this one. ${who(t.member).name} must be on the crew.` };
     case "ban":
       return { title: `${who(t.member).name} sits out`, body: `${who(t.member).name} is known at this address. Leave them behind.` };
     case "dark":
-      return { title: "Blackout", body: "Phones are off tonight. No tails, no wiretap, no suspicion meter until this job is done." };
+      return { title: "Blackout", body: "Phones are off tonight. No follows, no phone tap, no suspicion meter until this job is done." };
     case "hot":
-      return { title: "Hot goods", body: "Pays double. But if the police show up, it counts as two heat." };
+      return { title: "Hot goods", body: "Pays double. But if the police show up, your Wanted level goes up by two." };
     case "rush":
-      return { title: "The window is closing", body: `You have ${t.seconds} seconds to pick the team, or the crew picks for you.` };
+      return { title: "The window is closing", body: `You have ${t.seconds} seconds to pick the crew, or they pick for you.` };
     default:
       return { title: "Smash and grab", body: "In and out." };
   }
@@ -162,13 +162,13 @@ export const CHAPTERS: Chapter[] = [
     wiretap: false,
     intro: "c1_intro",
     outro: "c1_outro",
-    twist: "New: give each person a role. The right skill in the right seat pays more.",
+    twist: "New: skills. Put the right person in the right seat and the job pays more.",
     open: true,
   },
   {
     id: 2,
     name: "Uptown",
-    tagline: "Bigger doors. A bigger crew. And a wiretap of your own.",
+    tagline: "Bigger doors. A bigger crew. And a phone tap of your own.",
     cast: ["vex", "mara", "dutch", "pixel", "sable", "juno"],
     jobs: [
       { name: "Gallery", roles: ["Inside", "Lookout"], take: 2000, task: { kind: "ban", member: 2 }, target: "cases", venue: "jewel", beats: ["camera", "alarm"], about: "A private gallery. The cases hold what the paintings paid for. The owner knows Dutch's face.", after: "c2_after1" },
@@ -183,7 +183,7 @@ export const CHAPTERS: Chapter[] = [
     wiretap: true,
     intro: "c2_intro",
     outro: "c2_outro",
-    twist: "New tool: the wiretap. Pick two people. It tells you, for certain, if the snitch is one of them.",
+    twist: "New tool: the phone tap. Pick two people. It tells you, for certain, if the snitch is one of them.",
     open: true,
   },
   {
@@ -204,7 +204,7 @@ export const CHAPTERS: Chapter[] = [
     wiretap: true,
     intro: "c3_intro",
     outro: "c3_outro",
-    twist: "New trouble: the skimmer. When they are on a clean job, half the cash goes missing.",
+    twist: "New trouble: a pickpocket. When they are on a clean job, half the loot goes missing.",
     open: true,
   },
   {
@@ -225,7 +225,7 @@ export const CHAPTERS: Chapter[] = [
     wiretap: true,
     intro: "c4_intro",
     outro: "c4_outro",
-    twist: "New: TWO snitches. Catch one and the bag doubles, but the other is still talking.",
+    twist: "New: TWO snitches. Call one out and your loot doubles, but the other is still talking.",
     rules: { snitches: 2 },
     open: true,
   },
@@ -269,7 +269,7 @@ export const CHAPTERS: Chapter[] = [
     wiretap: true,
     intro: "c6_intro",
     outro: "c6_outro",
-    twist: "New: loyalty. Wrong accusations and police nights wear it down. Too low and people refuse to work. Before the last job, the crew votes.",
+    twist: "New: loyalty. Wrong call-outs and police nights wear it down. Too low and people refuse to work. Before the last job, the crew votes.",
     rules: { loyalty: true },
     open: true,
   },
@@ -292,7 +292,7 @@ export const CHAPTERS: Chapter[] = [
     wiretap: true,
     intro: "c7_intro",
     outro: "c7_outro",
-    twist: "New: the outside man. This time there may be NO snitch at the table. Every accusation could be wrong. Knowing when not to accuse is the test.",
+    twist: "New: maybe nobody. This time there may be NO snitch at the table. Every call-out could be wrong. Knowing when not to call someone out is the test.",
     rules: { outside: true },
     open: true,
   },
@@ -315,7 +315,7 @@ export const CHAPTERS: Chapter[] = [
     wiretap: true,
     intro: "c8_intro",
     outro: "c8_outro",
-    twist: "The finale. Everything carries from part to part. Police at the last part is a raid, whatever the heat.",
+    twist: "The finale. Everything carries from part to part. Police at the last part means you're busted, whatever your Wanted level.",
     rules: { allIn: true },
     open: true,
   },
@@ -337,9 +337,9 @@ export interface Mode {
 }
 
 export const MODES: Mode[] = [
-  { id: 0, name: "Street", favors: 3, tailWrong: 1 / 8, luck: 1, badLuck: 1 / 8, think: 12, mult: 1, body: "3 tails. Tails are rarely wrong. Suspicion meter on. More time to decide." },
-  { id: 1, name: "Made", favors: 2, tailWrong: 1 / 4, luck: 1, badLuck: 1 / 8, think: 8, mult: 2, body: "2 tails, wrong more often. Less time to decide. Score x2." },
-  { id: 2, name: "Kingpin", favors: 1, tailWrong: 1 / 4, luck: 2, badLuck: 1 / 4, think: 5, mult: 3, body: "1 tail. More bad luck. No meter. Five seconds to decide. Score x3." },
+  { id: 0, name: "Street", favors: 3, tailWrong: 1 / 8, luck: 1, badLuck: 1 / 8, think: 12, mult: 1, body: "Easy. 3 follows, rarely wrong. Suspicion meter on. More time to decide." },
+  { id: 1, name: "Made", favors: 2, tailWrong: 1 / 4, luck: 1, badLuck: 1 / 8, think: 8, mult: 2, body: "Normal. 2 follows, wrong more often. Less time to decide. Score x2." },
+  { id: 2, name: "Kingpin", favors: 1, tailWrong: 1 / 4, luck: 2, badLuck: 1 / 4, think: 5, mult: 3, body: "Hard. 1 follow. More bad luck. No meter. Five seconds to decide. Score x3." },
 ];
 
 export const TIPS = 3 / 4;

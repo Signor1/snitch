@@ -11,6 +11,7 @@ import { ChainPanel } from "../chain/ChainPanel";
 import { useChain } from "../chain/store";
 import { ON_CHAIN } from "../game/store";
 import { BOSS_LOOKS, CREW_TAGS, useProfile } from "../settings/store";
+import { DIFFICULTY_PLAIN } from "../game/words";
 
 export default function City() {
   const nav = useNavigate();
@@ -38,14 +39,15 @@ export default function City() {
               </span>
               <span>
                 <span className="block text-sm font-semibold leading-tight text-mist">{me.boss} · {BOSS_LOOKS[me.look].name}</span>
-                <span className="block text-xs leading-tight text-mist-dim">{me.crew}</span>
+                <span className="block text-sm leading-tight text-mist-dim">{me.crew}</span>
               </span>
             </button>
           )}
-          <h1 className="display neon-violet mt-2 text-[2.7rem] text-mist sm:text-6xl">Pick your score.</h1>
-          <button onClick={() => nav("/evidence")} className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#c4232b]/60 bg-ink/60 px-4 py-2 text-sm text-mist hover:border-[#ff4b55]">
+          <h1 className="display neon-violet mt-2 text-[2.7rem] text-mist sm:text-6xl">Pick a chapter.</h1>
+          <p className="mt-2 text-base text-mist-dim">Play them in order. Win at least one star to open the next.</p>
+          <button onClick={() => nav("/evidence")} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#c4232b]/60 bg-ink/60 px-4 py-2 text-base text-mist hover:border-[#ff4b55]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#c4232b]" />
-            Evidence board · {evidence} of {FILES.length} files
+            Clue board · {evidence} of {FILES.length} clues
           </button>
 
           <div className="mt-6" role="radiogroup" aria-label="Difficulty">
@@ -60,13 +62,13 @@ export default function City() {
                     audio.click();
                     setDifficulty(d.id);
                   }}
-                  className={clsx("h-9 rounded-full px-4 text-sm font-semibold transition-colors", difficulty === d.id ? "bg-mist text-ink" : "text-mist-dim hover:text-mist")}
+                  className={clsx("h-11 rounded-full px-4 text-base font-semibold transition-colors", difficulty === d.id ? "bg-mist text-ink" : "text-mist-dim hover:text-mist")}
                 >
-                  {d.name}
+                  {d.name} <span className="font-normal opacity-75">· {DIFFICULTY_PLAIN[d.id]}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-sm text-mist-dim">{MODES[difficulty].body}</p>
+            <p className="mt-2 text-base text-mist-dim">{MODES[difficulty].body}</p>
           </div>
           <ChainPanel />
 
@@ -93,7 +95,7 @@ export default function City() {
                       <span className="display-soft block text-lg text-mist">{c.name}</span>
                       <span className="block truncate text-sm text-mist-dim">{c.tagline}</span>
                       {c.open && (
-                        <span className="num mt-1 block text-xs text-mist-faint">
+                        <span className="num mt-1 block text-sm text-mist-dim">
                           {c.prologue ? `${c.jobs.length} jobs · where it all began` : `${c.cast.length} crew · ${c.jobs.length} jobs · up to ${money(totalTake(c) * 2)}`}
                         </span>
                       )}

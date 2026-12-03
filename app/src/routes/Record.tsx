@@ -108,7 +108,7 @@ function Runs({ runs }: { runs: SettledRun[] }) {
               <Stars n={r.stars} />
             </div>
             <p className="mt-1 text-sm text-mist-dim">
-              {who}. {r.heat >= 3 ? "Raided: the bag was lost." : `Bag ${money(r.bag)}, paid ${money(r.payout)}.`}
+              {who}. {r.heat >= 3 ? "Busted: the loot was lost." : `Loot ${money(r.bag)}, paid ${money(r.payout)}.`}
             </p>
             <a href={txLink(r.tx)} target="_blank" rel="noreferrer" className="num mt-2 inline-block text-xs text-cyan hover:underline">
               Settled with proof · {short(r.tx)}

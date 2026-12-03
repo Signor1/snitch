@@ -12,17 +12,17 @@ const SEPOLIA = (addresses as Record<string, Record<string, string | number>>)["
 const scan = (a: string) => `https://sepolia.etherscan.io/address/${a}#code`;
 
 const STEPS = [
-  ["Scout", "Case the place, buy the plans, or pay off a cop. One move before every job."],
-  ["Plan", "Put the right skills in the right seats. A driver drives; a safecracker cracks."],
+  ["Prep", "Case the place, buy the plans, or pay off a cop. One move before every job."],
+  ["Pick the crew", "Put the right skills in the right seats. A driver drives; a safecracker cracks."],
   ["The job", "Make the calls when the radio crackles. Crack the dial, smash the cases, punch the vault code yourself."],
   ["Get out", "If the police were waiting, pick the way out. Lose someone for a night, or lose it all."],
-  ["Find the snitch", "Police on a job point at that team. Tails, rumours and a wiretap tell you more. Accuse right and the bag doubles."],
+  ["Find the snitch", "Police on a job point at that crew. Follows, street talk and a phone tap tell you more. Call out the right one and your loot doubles."],
 ] as const;
 
 const SECRETS = [
-  ["Who the snitch is", "Nobody", "Drawn with encrypted randomness inside the contract. Revealed, with a proof, only when you walk away."],
+  ["Who the snitch is", "Nobody", "Drawn with encrypted randomness inside the contract. Revealed, with a proof, only when you cash out."],
   ["Whether the police were waiting", "You alone", "Every result comes back encrypted. Only your key opens it."],
-  ["Your tails, rumours and wiretap", "You alone", "What you learn about your crew stays yours."],
+  ["Your follows, street talk and phone tap", "You alone", "What you learn about your crew stays yours."],
   ["A friend's role", "That friend alone", "In a room, each phone can decrypt only its own seat."],
   ["A friend's sealed word", "Nobody, ever", "The contract keeps only 'is the snitch AND said talk', encrypted. Loyal words simply vanish."],
 ] as const;

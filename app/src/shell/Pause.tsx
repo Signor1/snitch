@@ -48,7 +48,7 @@ export function Pause({ onRestart }: { onRestart(): void }) {
                     { label: "How to play", hint: "The whole game in four lines.", run: () => setPanel("how") },
                     { label: "Settings", hint: "Sound, graphics and accessibility.", run: () => setPanel("settings") },
                     { label: "Restart run", hint: "A fresh crew and a new hidden snitch. This run is lost.", run: () => (close(), onRestart()) },
-                    { label: "Quit to city", hint: "Leave this run. Anything in the bag is lost.", run: () => nav("/city") },
+                    { label: "Quit to city", hint: "Leave this run. Your loot is lost.", run: () => nav("/city") },
                   ]}
                 />
               </div>

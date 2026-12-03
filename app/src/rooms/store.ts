@@ -294,11 +294,11 @@ async function poll() {
       const t = await m.shared(at.w, at.id);
       if (newJob) {
         const j = chapter?.jobs[r.job - 1]?.name ?? "The job";
-        feed(t.tipped ? "bad" : "good", t.tipped ? `${j}: the police were waiting` : `${j}: clean`, t.tipped ? `Heat ${t.heat} of 3. Somebody on that team talked, or it was bad luck.` : `$${t.bag.toLocaleString("en-US")} in the bag.`);
+        feed(t.tipped ? "bad" : "good", t.tipped ? `${j}: the police were waiting` : `${j}: clean`, t.tipped ? `Wanted ${t.heat} of 3. Somebody on that crew talked, or it was bad luck.` : `$${t.bag.toLocaleString("en-US")} in the bag.`);
       }
       if (newOut) {
         const who = m.seatsOf(r.out & ~(at.out ?? 0))[0];
-        feed(t.right ? "good" : "bad", `The boss accused ${name(who)}`, t.right ? "It was them. They're out, and the bag doubled." : "They were loyal. They walked out, and the heat went up.");
+        feed(t.right ? "good" : "bad", `The boss called out ${name(who)}`, t.right ? "It was them. They're out, and the loot doubled." : "They were loyal. They walked out, and the Wanted level went up.");
       }
     }
     at.job = r.job;
