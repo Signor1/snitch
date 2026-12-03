@@ -10,12 +10,14 @@ import { useProfile, type Quality } from "./store";
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-line py-3 first:border-0">
-      <div>
+    // The control keeps its own width; the text takes what's left, and on a narrow phone the control
+    // drops under the text rather than being squeezed.
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3 first:border-0">
+      <div className="min-w-[12rem] flex-1">
         <p className="text-sm font-semibold text-mist">{label}</p>
-        {hint && <p className="text-xs text-mist-dim">{hint}</p>}
+        {hint && <p className="text-sm text-mist-dim">{hint}</p>}
       </div>
-      {children}
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }
@@ -37,7 +39,7 @@ const TABS: { id: Tab; about: string }[] = [
   { id: "Accessibility", about: "Make the game calmer to watch and easier to read." },
 ];
 
-const CLOUD: Record<string, string> = { off: "Not saved yet", saving: "Saving…", saved: "Saved to your account", offline: "Saved on this device. It goes up next time you're online." };
+const CLOUD: Record<string, string> = { off: "Not saved yet", saving: "Saving…", saved: "Saved to your account", offline: "Saved on this device for now" };
 
 /** Who's signed in, whether the save is up to date, and how to leave. */
 function AccountFields() {
@@ -48,7 +50,7 @@ function AccountFields() {
   if (a.kind === "none")
     return (
       <Row label="Not signed in" hint="Pick your boss to make a passkey account, or sign in with one you have.">
-        <button onClick={() => nav("/identity")} className="h-11 rounded-full bg-cyan px-5 font-semibold text-ink">
+        <button onClick={() => nav("/identity")} className="h-11 whitespace-nowrap rounded-full bg-cyan px-5 font-semibold text-ink">
           Sign in
         </button>
       </Row>
@@ -56,11 +58,11 @@ function AccountFields() {
   return (
     <>
       <Row label={a.kind === "passkey" ? "Passkey account" : "This device only"} hint={a.kind === "passkey" ? `Face ID, fingerprint or screen lock. Wallet ${short}` : `No passkey: if this browser's data is cleared, this boss is gone. Wallet ${short}`}>
-        <span className={clsx("text-sm", a.cloud === "saved" ? "text-cyan" : "text-mist-dim")}>{CLOUD[a.cloud]}</span>
+        <span className={clsx("whitespace-nowrap text-sm", a.cloud === "saved" ? "text-cyan" : "text-mist-dim")}>{CLOUD[a.cloud]}</span>
       </Row>
       {a.kind === "device" && (
         <Row label="Keep this boss safe" hint="Make a passkey so this boss comes back on your other devices. Your practice progress moves with it.">
-          <button disabled={!!a.busy || !me} onClick={() => void a.create(me?.boss ?? "Boss")} className="h-11 rounded-full bg-cyan px-5 font-semibold text-ink disabled:opacity-60">
+          <button disabled={!!a.busy || !me} onClick={() => void a.create(me?.boss ?? "Boss")} className="h-11 whitespace-nowrap rounded-full bg-cyan px-5 font-semibold text-ink disabled:opacity-60">
             {a.busy === "create" ? "Waiting…" : "Make a passkey"}
           </button>
         </Row>
@@ -73,7 +75,7 @@ function AccountFields() {
             a.signOut();
             nav("/identity");
           }}
-          className="h-11 rounded-full border border-line px-5 font-semibold text-mist hover:border-heat"
+          className="h-11 whitespace-nowrap rounded-full border border-line px-5 font-semibold text-mist hover:border-heat"
         >
           Sign out
         </button>
