@@ -1,0 +1,303 @@
+[
+  {
+    "inputs": [],
+    "name": "BadLook",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "BadName",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "boss",
+        "type": "string"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "crew",
+        "type": "string"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "look",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "tag",
+        "type": "uint8"
+      }
+    ],
+    "name": "ProfileSaved",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "stars",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "clues",
+        "type": "uint128"
+      }
+    ],
+    "name": "ProgressSaved",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "CHAPTERS",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "LOOKS",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_NAME",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MIN_NAME",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TAGS",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      }
+    ],
+    "name": "profileOf",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "string",
+            "name": "boss",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "crew",
+            "type": "string"
+          },
+          {
+            "internalType": "uint8",
+            "name": "look",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "tag",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "stars",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint128",
+            "name": "clues",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint64",
+            "name": "updated",
+            "type": "uint64"
+          }
+        ],
+        "internalType": "struct SnitchProfile.Profile",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "boss",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "crew",
+        "type": "string"
+      },
+      {
+        "internalType": "uint8",
+        "name": "look",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint8",
+        "name": "tag",
+        "type": "uint8"
+      }
+    ],
+    "name": "save",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "boss",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "crew",
+        "type": "string"
+      },
+      {
+        "internalType": "uint8",
+        "name": "look",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint8",
+        "name": "tag",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint32",
+        "name": "stars",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint128",
+        "name": "clues",
+        "type": "uint128"
+      }
+    ],
+    "name": "saveAll",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint32",
+        "name": "stars",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint128",
+        "name": "clues",
+        "type": "uint128"
+      }
+    ],
+    "name": "saveProgress",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      },
+      {
+        "internalType": "uint8",
+        "name": "chapter",
+        "type": "uint8"
+      }
+    ],
+    "name": "starsOf",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

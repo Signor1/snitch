@@ -9,8 +9,11 @@ import { IntroFilm } from "./shell/IntroFilm";
 import { Curtain } from "./shell/Curtain";
 import { AssetBadge, ScreenLoader } from "./shell/Loader";
 import { resumeWallet } from "./chain/store";
+import { startSync } from "./chain/account";
 
 resumeWallet();
+// a returning player's save loads from the chain, and changes go back up
+startSync();
 // Dev only: lets the world be inspected chapter by chapter from the console or a test browser.
 if (import.meta.env.DEV) void Promise.all([import("./game/store"), import("./game/data"), import("./game/modes"), import("./shell/film"), import("./settings/store")]).then(([st, data, modes, film, profile]) => Object.assign(window, { __snitch: { store: st.useSnitch, data, modes, film: film.useFilm, profile: profile.useProfile } }));
 const World = lazy(() => import("./world/World"));

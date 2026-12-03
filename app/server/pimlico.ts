@@ -6,7 +6,8 @@ import addresses from "../src/chain/abi/addresses.json";
 const A = (addresses as Record<string, Record<string, string | number>>)["11155111"];
 const USDT_MOCK = "0xa7da08fafdc9097cc0e7d4f113a61e31d7e8e9b0";
 const TARGETS = new Set(
-  [A.Snitch, A.SnitchRooms, A.SnitchPass, A.SnitchWardrobe, A.SnitchPots, A.Dollar, USDT_MOCK].map((a) => String(a).toLowerCase()),
+  // SnitchProfile appears once it's deployed (contracts/deploy/04_profile.ts)
+  [A.Snitch, A.SnitchRooms, A.SnitchPass, A.SnitchWardrobe, A.SnitchPots, A.SnitchProfile, A.Dollar, USDT_MOCK].filter(Boolean).map((a) => String(a).toLowerCase()),
 );
 
 const READS = new Set([

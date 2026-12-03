@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { MODES } from "../game/data";
 import { useSnitch } from "../game/store";
 import { audio } from "../fx/audio";
+import { useNavigate } from "react-router";
+import { useAccount } from "../chain/account";
 import { useProfile, type Quality } from "./store";
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -26,15 +28,66 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange(v: boolean): vo
   );
 }
 
-type Tab = "Audio" | "Graphics" | "Gameplay" | "Accessibility";
+type Tab = "Account" | "Audio" | "Graphics" | "Gameplay" | "Accessibility";
 const TABS: { id: Tab; about: string }[] = [
+  { id: "Account", about: "Your boss, your crew and your progress are saved to your wallet on the blockchain, so they come back on any device you sign in on." },
   { id: "Audio", about: "Music follows the scene: the hideout, the job, the police. It is made live in your browser." },
   { id: "Graphics", about: "High looks best. Pick Medium or Low on older laptops and phones." },
   { id: "Gameplay", about: "Difficulty changes how many follows you get, how often they are wrong, and how much bad luck there is." },
   { id: "Accessibility", about: "Make the game calmer to watch and easier to read." },
 ];
 
+const CLOUD: Record<string, string> = { off: "Not saved yet", saving: "Saving…", saved: "Saved to your account", offline: "Saved on this device. It goes up next time you're online." };
+
+/** Who's signed in, whether the save is up to date, and how to leave. */
+function AccountFields() {
+  const a = useAccount();
+  const me = useProfile((s) => s.identity);
+  const nav = useNavigate();
+  const short = a.address ? `${a.address.slice(0, 6)}…${a.address.slice(-4)}` : "";
+  if (a.kind === "none")
+    return (
+      <Row label="Not signed in" hint="Pick your boss to make a passkey account, or sign in with one you have.">
+        <button onClick={() => nav("/identity")} className="h-11 rounded-full bg-cyan px-5 font-semibold text-ink">
+          Sign in
+        </button>
+      </Row>
+    );
+  return (
+    <>
+      <Row label={a.kind === "passkey" ? "Passkey account" : "This device only"} hint={a.kind === "passkey" ? `Face ID, fingerprint or screen lock. Wallet ${short}` : `No passkey: if this browser's data is cleared, this boss is gone. Wallet ${short}`}>
+        <span className={clsx("text-sm", a.cloud === "saved" ? "text-cyan" : "text-mist-dim")}>{CLOUD[a.cloud]}</span>
+      </Row>
+      {a.kind === "device" && (
+        <Row label="Keep this boss safe" hint="Make a passkey so this boss comes back on your other devices. Your practice progress moves with it.">
+          <button disabled={!!a.busy || !me} onClick={() => void a.create(me?.boss ?? "Boss")} className="h-11 rounded-full bg-cyan px-5 font-semibold text-ink disabled:opacity-60">
+            {a.busy === "create" ? "Waiting…" : "Make a passkey"}
+          </button>
+        </Row>
+      )}
+      {a.error && a.problem !== "cancelled" && <p className="py-2 text-sm text-heat">{a.error}</p>}
+      <Row label="Sign out" hint={a.kind === "passkey" ? "This device forgets you. Sign in again with your passkey any time." : "This device forgets this boss for good."}>
+        <button
+          onClick={() => {
+            if (a.kind === "device" && !window.confirm("Without a passkey this boss can't come back. Sign out anyway?")) return;
+            a.signOut();
+            nav("/identity");
+          }}
+          className="h-11 rounded-full border border-line px-5 font-semibold text-mist hover:border-heat"
+        >
+          Sign out
+        </button>
+      </Row>
+    </>
+  );
+}
+
 function Fields({ tab }: { tab: Tab }) {
+  if (tab === "Account") return <AccountFields />;
+  return <DeviceFields tab={tab} />;
+}
+
+function DeviceFields({ tab }: { tab: Tab }) {
   const s = useProfile((st) => st.settings);
   const set = useProfile((st) => st.set);
   const difficulty = useSnitch((st) => st.difficulty);

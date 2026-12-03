@@ -32,6 +32,11 @@ jobs:
       - run: npx tsc -b
       - run: npx vitest run
       - run: pnpm build
+        env:
+          # one passkey for the site and its preview deployments
+          VITE_PASSKEY_RP_ID: snitch-bne.pages.dev
+          # the room relay (relay/); without it, practice rooms only link tabs of one browser
+          VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
       - name: Deploy to Cloudflare Pages
         if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3

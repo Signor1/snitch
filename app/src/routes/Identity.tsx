@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button, TopBar } from "../components/ui";
 import { audio } from "../fx/audio";
+import { useAccount } from "../chain/account";
 import { useSnitch } from "../game/store";
 import { useSceneAudio } from "../hooks/useSceneAudio";
 import { BOSS_LOOKS, CREW_TAGS, useProfile } from "../settings/store";
@@ -72,6 +73,10 @@ export default function Identity() {
   const [crew, setCrew] = useState(saved?.crew ?? "");
   const [look, setLook] = useState(saved?.look ?? 0);
   const [tried, setTried] = useState(false);
+  const account = useAccount();
+  const [note, setNote] = useState<string>();
+  /** The passkey was cancelled: offer to try again or carry on without one. */
+  const [stuck, setStuck] = useState(false);
   const bossField = useRef<HTMLInputElement>(null);
   const crewField = useRef<HTMLInputElement>(null);
   useSceneAudio("city");
@@ -86,14 +91,37 @@ export default function Identity() {
   const crewError = tried && crew.trim().length < 2 ? "Name your crew (two letters or more), or tap the dice." : undefined;
   const chosen = BOSS_LOOKS[look];
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const finish = () => {
+    setIdentity({ boss: boss.trim(), crew: crew.trim(), look, tag: chosen.tag });
+    nav(useSnitch.getState().progress[0] ? "/city" : "/run/0");
+  };
+
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
     setTried(true);
     if (boss.trim().length < 2) return bossField.current?.focus();
     if (crew.trim().length < 2) return crewField.current?.focus();
     audio.select();
-    setIdentity({ boss: boss.trim(), crew: crew.trim(), look, tag: chosen.tag });
-    nav(useSnitch.getState().progress[0] ? "/city" : "/run/0");
+    if (useAccount.getState().kind === "none") {
+      const ok = await account.create(boss.trim());
+      if (!ok) {
+        const p = useAccount.getState().problem;
+        if (p === "cancelled") return setStuck(true);
+        // no passkeys here: play on this device, and say what that means
+        account.useDevice();
+        setNote("This browser can't save your boss to a passkey, so they live on this device only.");
+      }
+    }
+    finish();
+  };
+
+  const signIn = async () => {
+    audio.select();
+    setNote(undefined);
+    const r = await account.signIn();
+    if (r === "found") return nav("/city");
+    if (r === "empty") setNote("Signed in. That passkey has no saved boss yet: pick one below.");
+    else if (useAccount.getState().problem !== "cancelled") setNote(useAccount.getState().error);
   };
 
   return (
@@ -102,10 +130,24 @@ export default function Identity() {
       <div className="pointer-events-none fixed inset-0 bg-ink/85 lg:bg-[linear-gradient(90deg,rgb(7_5_14/0.92)_0%,rgb(7_5_14/0.75)_48%,rgb(7_5_14/0)_75%)]" />
       <TopBar />
       <main className="relative mx-auto w-full max-w-7xl px-4 pb-10 sm:px-8">
-        <motion.form onSubmit={submit} noValidate className="panel pointer-events-auto w-full max-w-xl rounded-3xl p-5 sm:p-8" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.form onSubmit={(e) => void submit(e)} noValidate className="panel pointer-events-auto w-full max-w-xl rounded-3xl p-5 sm:p-8" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <p className="eyebrow text-violet">New boss</p>
           <h1 className="display neon-violet mt-1 text-3xl text-mist sm:text-5xl">Who runs this crew?</h1>
           <p className="mt-2 text-base text-mist-dim">Pick a face and two names. It takes ten seconds, and you can change it later.</p>
+          {account.kind === "none" && (
+            <button type="button" onClick={() => void signIn()} disabled={!!account.busy} className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-ink/60 px-4 py-3 text-left transition-colors hover:border-cyan disabled:opacity-60">
+              <span>
+                <span className="block text-base font-semibold text-mist">Played before on another phone?</span>
+                <span className="block text-sm text-mist-dim">Sign in with your passkey and your boss comes back.</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-violet/25 px-3 py-1.5 text-sm font-semibold text-mist">{account.busy === "signin" ? "Signing in…" : "Sign in"}</span>
+            </button>
+          )}
+          {note && (
+            <p className="mt-3 rounded-xl border border-violet/40 bg-violet/10 px-3.5 py-2.5 text-sm text-mist" role="status">
+              {note}
+            </p>
+          )}
 
           <fieldset className="mt-5">
             <legend className="text-base font-semibold text-mist">1 · Pick your boss</legend>
@@ -147,10 +189,36 @@ export default function Identity() {
             <NameField label="Your crew's name" hint="It goes up in neon over your hideout." value={crew} set={setCrew} ideas={CREW_NAMES} field={crewField} error={crewError} />
           </fieldset>
 
-          <Button type="submit" kind="cyan" size="lg" className="mt-7 w-full">
-            {saved ? "Save and continue" : "Start playing"}
-          </Button>
-          <p className="mt-3 text-sm text-mist-faint">Sound, picture quality and text size are under the ⚙ gear, top right.</p>
+          {stuck ? (
+            <div className="mt-7 rounded-2xl border border-heat/50 bg-heat/10 p-4" role="alert">
+              <p className="text-base font-semibold text-mist">No passkey was made.</p>
+              <p className="mt-1 text-sm text-mist-dim">A passkey keeps your boss safe and brings it back on your other devices. Without one, your boss lives on this device only.</p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Button type="button" kind="cyan" className="flex-1" onClick={() => (setStuck(false), void submit())}>
+                  Try the passkey again
+                </Button>
+                <Button
+                  type="button"
+                  kind="ghost"
+                  className="flex-1"
+                  onClick={() => {
+                    account.useDevice();
+                    finish();
+                  }}
+                >
+                  Play on this device only
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button type="submit" kind="cyan" size="lg" className="mt-7 w-full" disabled={account.busy === "create"}>
+              {account.busy === "create" ? "Waiting for your passkey…" : saved ? "Save and continue" : "Start playing"}
+            </Button>
+          )}
+          <p className="mt-3 text-sm text-mist-faint">
+            {account.kind === "none" ? "Your account is a passkey: Face ID, a fingerprint or your screen lock. No password, no email. " : ""}
+            Sound, picture quality and text size are under the ⚙ gear, top right.
+          </p>
         </motion.form>
       </main>
     </div>
