@@ -77,7 +77,7 @@ export function PotPanel() {
   };
 
   return (
-    <div className="panel mt-4 rounded-2xl p-4">
+    <div className="panel mt-4 rounded-lg p-4">
       <div className="flex items-baseline justify-between gap-3">
         <p className="eyebrow text-cyan">The pot</p>
         {pot?.buyIn ? <p className="num text-sm text-mist">{dollars(pot.buyIn)} buy-in · {payers} paid · {dollars(pot.buyIn * payers)}</p> : null}

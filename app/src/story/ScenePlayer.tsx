@@ -70,7 +70,7 @@ function DialogBox({ said, onDone, register }: { said: Said[]; onDone(): void; r
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 12 }}
       transition={{ duration: 0.4, ease }}
-      className="panel pointer-events-auto mx-auto flex w-full max-w-3xl flex-col rounded-3xl bg-ink/75 px-5 pt-4 pb-3 sm:px-7 sm:pt-5"
+      className="panel pointer-events-auto mx-auto flex w-full max-w-3xl flex-col rounded-lg px-5 pt-4 pb-3 sm:px-7 sm:pt-5"
     >
       <div className="flex max-h-[38dvh] flex-col justify-end gap-3 overflow-hidden [mask-image:linear-gradient(transparent,#000_30%)]" aria-live="polite">
         <AnimatePresence initial={false}>
@@ -85,12 +85,11 @@ function DialogBox({ said, onDone, register }: { said: Said[]; onDone(): void; r
                 exit={{ opacity: 0, y: -30 }}
                 transition={{ duration: 0.45, ease }}
               >
-                {l.who ? (
-                  <p className="eyebrow mb-1 text-[0.8rem]" style={{ color: TONE[l.who] ?? "#00e5ff" }}>
+                {/* narration needs no label: it's set in italics */}
+                {l.who && (
+                  <p className="eyebrow mb-1" style={{ color: TONE[l.who] ?? "#00e5ff" }}>
                     {NAMES[l.who]}
                   </p>
-                ) : (
-                  <p className="eyebrow mb-1 text-[0.8rem] text-mist-faint">Story</p>
                 )}
                 <p className={clsx("text-[1.2rem] leading-snug text-mist sm:text-[1.55rem]", !l.who && "italic")}>{now ? <Typed text={l.text} register={register} /> : l.text}</p>
               </motion.div>
@@ -98,7 +97,7 @@ function DialogBox({ said, onDone, register }: { said: Said[]; onDone(): void; r
           })}
         </AnimatePresence>
       </div>
-      <button onClick={onDone} className="mt-2 h-11 self-end rounded-full px-4 text-base font-semibold text-cyan" aria-label="Next line">
+      <button onClick={onDone} className="mt-2 h-11 self-end rounded-md px-4 text-base font-semibold text-cyan" aria-label="Next line">
         Tap to continue ▸
       </button>
     </motion.div>
@@ -114,7 +113,7 @@ function TitleCard({ text, sub, onDone }: { text: string; sub?: string; onDone()
   return (
     <motion.div className="fixed inset-0 grid place-items-center bg-ink" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }} onClick={onDone}>
       <div className="text-center">
-        <motion.h2 initial={{ letterSpacing: "0.5em", opacity: 0 }} animate={{ letterSpacing: "0.14em", opacity: 1 }} transition={{ duration: 2.4, ease }} className="display neon-violet text-4xl text-mist sm:text-7xl">
+        <motion.h2 initial={{ letterSpacing: "0.5em", opacity: 0 }} animate={{ letterSpacing: "0.14em", opacity: 1 }} transition={{ duration: 2.4, ease }} className="display text-4xl text-mist sm:text-7xl">
           {text}
         </motion.h2>
         {sub && (
@@ -156,12 +155,12 @@ function PhoneThread({ who, texts, onDone }: { who: Speaker; texts: string[]; on
         </div>
         <div className="mt-3 flex min-h-28 flex-col gap-2">
           {texts.slice(0, shown).map((t, i) => (
-            <motion.p key={i} initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-white/10 px-3.5 py-2 text-[15px] leading-snug text-mist">
+            <motion.p key={i} initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="w-fit max-w-[88%] rounded-lg rounded-bl-md bg-white/10 px-3.5 py-2 text-[15px] leading-snug text-mist">
               {t}
             </motion.p>
           ))}
           {typing && (
-            <span className="flex w-fit gap-1 rounded-2xl rounded-bl-md bg-white/10 px-3.5 py-3" aria-label="Typing">
+            <span className="flex w-fit gap-1 rounded-lg rounded-bl-md bg-white/10 px-3.5 py-3" aria-label="Typing">
               {[0, 1, 2].map((i) => (
                 <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-mist-dim" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1, delay: i * 0.18 }} />
               ))}
@@ -200,7 +199,7 @@ function Call({ who, lines, onDone, register }: { who: Speaker; lines: string[];
             audio.click();
             setAnswered(true);
           }}
-          className="mt-7 h-14 w-full rounded-full bg-[#2bd36b] text-base font-bold text-ink shadow-[0_0_30px_-6px_#2bd36b]"
+          className="mt-7 h-14 w-full rounded-md bg-[#2bd36b] text-base font-bold text-ink shadow-[0_0_30px_-6px_#2bd36b]"
         >
           Answer
         </button>
@@ -236,7 +235,7 @@ function Photo({ caption, note, onDone }: { caption: string; note: string; onDon
             </radialGradient>
             <filter id="grain">
               <feTurbulence baseFrequency="0.9" numOctaves="2" />
-              <feColorMatrix values="0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0.35 0" />
+              <feColorMatrix values="0 0 0 0 0.6 0 0 0 0 0.6 0 0 0 0 0.6 0 0 0 0.35 0" />
               <feComposite in2="SourceGraphic" operator="in" />
             </filter>
           </defs>
@@ -368,7 +367,7 @@ export function ScenePlayer() {
           setSpeaker(undefined);
           done();
         }}
-        className="absolute top-[calc(11dvh+0.75rem)] right-4 z-10 h-11 rounded-full border border-line bg-ink/70 px-5 text-base font-semibold text-mist hover:border-cyan"
+        className="absolute top-[calc(11dvh+0.75rem)] right-4 z-10 h-11 rounded-md bg-white/[0.06] px-5 text-base font-semibold text-mist hover:bg-white/[0.1]"
       >
         Skip scene
       </button>
@@ -384,7 +383,7 @@ export function ScenePlayer() {
             {line.t === "photo" && <Photo caption={fill(line.caption, vars)} note={fill(line.note, vars)} onDone={advance} />}
             {line.t === "choice" && (
               <div className="w-full max-w-xl text-center" onClick={(e) => e.stopPropagation()}>
-                <p className="eyebrow mb-4 text-violet">{fill(line.prompt, vars)}</p>
+                <p className="eyebrow mb-4 text-mist-dim">{fill(line.prompt, vars)}</p>
                 <div className="grid gap-2.5">
                   {line.options.filter((o) => !o.needsAllFiles || allFiles).map((o, k) => (
                     <motion.button
@@ -398,7 +397,7 @@ export function ScenePlayer() {
                         setQueue((q) => [...q.slice(0, i + 1), ...o.then, ...q.slice(i + 1)]);
                         setI(i + 1);
                       }}
-                      className="panel rounded-2xl px-5 py-4 text-left text-lg text-mist transition-colors hover:border-cyan focus-visible:border-cyan"
+                      className="panel rounded-lg px-5 py-4 text-left text-lg text-mist transition-colors hover:bg-white/[0.1] "
                     >
                       <span className="mr-3 text-cyan">{k + 1}</span>
                       {/^["“]/.test(o.label) ? o.label : `“${o.label}”`}

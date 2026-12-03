@@ -7,12 +7,12 @@
   --color-ink: #050505;
   --color-ink-raised: #0d0914;
   --color-ink-edge: #160d24;
-  --color-line: #2a1845;
+  --color-line: #2b2733;
   --color-amethyst: #3b0a6b;
   --color-violet: #9d5cff;
   --color-mist: #ece6f7;
-  --color-mist-dim: #b9afcc;
-  --color-mist-faint: #8a7fa3;
+  --color-mist-dim: #c9c2d6;
+  --color-mist-faint: #a29bb3;
   --color-cyan: #00e5ff;
   --color-cyan-hot: #7df3ff;
   --color-heat: #ff2d6f;
@@ -47,6 +47,12 @@
     transform: scale(0.97);
     filter: brightness(1.25);
   }
+  /* Phones get the whole interface a notch smaller: text, padding and gaps are all in rem. */
+  @media (max-width: 639px) {
+    html {
+      font-size: 90%;
+    }
+  }
   body {
     margin: 0;
     min-height: 100dvh;
@@ -64,7 +70,6 @@
   :focus-visible {
     outline: 2px solid var(--color-cyan);
     outline-offset: 3px;
-    border-radius: 6px;
   }
   button {
     cursor: pointer;
@@ -89,39 +94,31 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
+  /* A small label: sentence case, set by weight rather than by spacing it out in capitals. */
   .eyebrow {
-    font-variation-settings: "wdth" 112;
-    font-weight: 700;
-    font-size: 0.8125rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+    font-variation-settings: "wdth" 106;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    letter-spacing: 0;
   }
+  /** Text drawn straight over the 3D scene: a dark halo keeps it readable on any backdrop. */
+  .legible {
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.9),
+      0 0 14px rgb(5 5 5 / 0.85);
+  }
+  /* A sheet laid over the scene: one flat surface, a lighter top edge, and the shadow of something
+     that really floats. No blur: it costs frames on phones and muddies the scene behind. */
   .panel {
-    background:
-      radial-gradient(120% 90% at 15% 0%, rgb(157 92 255 / 0.14), transparent 60%),
-      linear-gradient(180deg, rgb(59 10 107 / 0.34), rgb(5 5 5 / 0.88));
-    border: 1px solid var(--color-line);
-    backdrop-filter: blur(14px);
+    background: rgb(13 9 20);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 24px 48px -24px rgb(0 0 0 / 0.9);
   }
-  .neon-cyan {
-    text-shadow:
-      0 0 18px rgb(0 229 255 / 0.55),
-      0 0 46px rgb(0 229 255 / 0.3);
-  }
-  .neon-violet {
-    text-shadow:
-      0 0 22px rgb(157 92 255 / 0.7),
-      0 0 60px rgb(59 10 107 / 0.9);
-  }
-  .scanlines::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 50;
-    opacity: 0.07;
-    mix-blend-mode: overlay;
-    background: repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px);
+  /* A step up inside a panel: choices, rows, fields. */
+  .well {
+    background: rgb(255 255 255 / 0.04);
   }
 }
 

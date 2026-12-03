@@ -52,7 +52,7 @@ createRoot(document.getElementById("root")!).render(
         <World />
       </Suspense>
       <Curtain />
-      <div className="scanlines pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_label]:pointer-events-auto [&_select]:pointer-events-auto [&_textarea]:pointer-events-auto">
+      <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_label]:pointer-events-auto [&_select]:pointer-events-auto [&_textarea]:pointer-events-auto">
         <Suspense fallback={<ScreenLoader />}>
           <Routes>
             <Route path="/" element={<Landing />} />

@@ -26,7 +26,7 @@ export function HowTo({ onBack }: { onBack(): void }) {
   return (
     <div className="mt-6">
       <Crawl eyebrow="SNITCH" title="How to play" parts={PARTS}>
-        <button autoFocus onClick={onBack} className="h-12 w-full rounded-full bg-cyan text-base font-semibold text-ink">
+        <button autoFocus onClick={onBack} className="h-12 w-full rounded-md bg-cyan text-base font-semibold text-ink">
           Got it
         </button>
       </Crawl>

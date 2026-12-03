@@ -95,7 +95,7 @@ function Body({ m, i, n }: { m: Member; i: number; n: number }) {
       {!away && (status === "plan" || status === "aftermath" || status === "ended" || selected) && (
         <Html position={[0, 2.02, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
           <span
-            className={`eyebrow whitespace-nowrap rounded-full border px-2.5 py-1 backdrop-blur-sm ${
+            className={`eyebrow whitespace-nowrap rounded-full border px-2.5 py-1 max-sm:hidden ${
               isSnitch ? "border-heat bg-heat/20 text-heat" : selected ? "border-cyan bg-cyan/15 text-cyan" : "border-line bg-ink/70 text-mist"
             }`}
           >

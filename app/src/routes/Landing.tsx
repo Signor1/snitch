@@ -27,23 +27,42 @@ export default function Landing() {
   const film = useFilm((s) => s.playing);
 
   const intro: MenuItem = { label: "Watch the intro", hint: "The night Ash went down, ten years ago. Under a minute.", run: () => useFilm.getState().play() };
-  const items: MenuItem[] = [
-    ...(me && played ? [{ label: "Continue", hint: resume ? `Pick up the story: ${resume.prologue ? "the Prologue" : `Chapter ${resume.id}`}, ${resume.name}.` : `Back to the city as ${me.boss}, boss of ${me.crew}.`, run: () => nav(resume ? `/run/${resume.id}` : "/city") }] : []),
-    { label: me ? "Chapters" : "New game", hint: me ? "Replay any chapter you've opened, on any difficulty." : "Ten years ago, someone sold out your partner. Start the story.", run: () => nav(me ? "/city" : "/identity") },
-    ...(played ? [] : [intro]),
-    ...(played ? [{ label: "Clue board", hint: "Every clue you've found. Who is Echo?", run: () => nav("/evidence") }] : []),
-    { label: "Play with friends", hint: "Open a room and invite friends to sit in your crew. One of them might be the snitch.", run: () => nav("/rooms") },
-    { label: `Daily job #${day}`, hint: `Four jobs, the same table and the same snitch for everyone today.${daily ? ` Your best today: ${money(daily.payout)}.` : ""}`, run: () => nav(`/run/${DAILY_ID}`) },
-    { label: "Endless night", hint: `Twenty jobs, each bigger than the last. Know when to cash out.${endless ? ` Your best: ${money(endless.payout)} after ${endless.jobs} jobs.` : ""}`, run: () => nav(`/run/${ENDLESS_ID}`) },
-    { label: "The record", hint: "The leaderboard, written by the contract after it checks every proof.", run: () => nav("/record") },
-    { label: "The shop", hint: "The Boss Pass, paid in a confidential dollar, and cosmetics you earn with stars.", run: () => nav("/shop") },
-    ...(me ? [{ label: "Identity", hint: "Change your name, your look and your crew.", run: () => nav("/identity") }] : []),
-    ...(played ? [intro] : []),
-    { label: "How to play", hint: "The rules in one minute, and who can see what.", run: () => setPanel("how") },
-    { label: "Settings", hint: "Sound, graphics, difficulty and accessibility.", run: () => setPanel("settings") },
-    { label: "About the game", hint: "What SNITCH is, and why nobody can cheat, not even us.", run: () => nav("/about") },
-    { label: "Credits", hint: "The people and free libraries behind this game.", run: () => setPanel("credits") },
-  ];
+  const how: MenuItem = { label: "How to play", minor: true, hint: "The rules in one minute, and who can see what.", run: () => setPanel("how") };
+  const settings: MenuItem = { label: "Settings", minor: true, hint: "Sound, graphics, difficulty and accessibility.", run: () => setPanel("settings") };
+  const about: MenuItem = { label: "About the game", minor: true, hint: "What SNITCH is, and why nobody can cheat, not even us.", run: () => nav("/about") };
+  const credits: MenuItem = { label: "Credits", minor: true, hint: "The people and free libraries behind this game.", run: () => setPanel("credits") };
+  const prologueDone = !!progress[0];
+
+  // Someone new gets one thing to do: play. Names, passkeys and the rest of the menu come after
+  // the prologue, once they know what the game is.
+  const items: MenuItem[] = !me
+    ? [
+        prologueDone
+          ? { label: "Continue", hint: "You got out of the harbour. Pick a name and a face to keep going.", run: () => nav("/identity") }
+          : { label: "Play", hint: "Three short jobs with Ash. Five minutes. No sign-up.", run: () => nav("/run/0") },
+        { ...intro, minor: true },
+        { label: "Sign in", minor: true, hint: "Played before on another device? Your passkey brings your boss back.", run: () => nav("/identity") },
+        how,
+        settings,
+        about,
+        credits,
+      ]
+    : [
+        ...(played ? [{ label: "Continue", hint: resume ? `Pick up the story: ${resume.prologue ? "the Prologue" : `Chapter ${resume.id}`}, ${resume.name}.` : `Back to the city as ${me.boss}, boss of ${me.crew}.`, run: () => nav(resume ? `/run/${resume.id}` : "/city") }] : []),
+        { label: "Chapters", hint: "Replay any chapter you've opened, on any difficulty.", run: () => nav("/city") },
+        ...(played ? [{ label: "Clue board", hint: "Every clue you've found. Who is Echo?", run: () => nav("/evidence") }] : []),
+        { label: "Play with friends", hint: "Open a room and invite friends to sit in your crew. One of them might be the snitch.", run: () => nav("/rooms") },
+        { label: `Daily job #${day}`, hint: `Four jobs, the same table and the same snitch for everyone today.${daily ? ` Your best today: ${money(daily.payout)}.` : ""}`, run: () => nav(`/run/${DAILY_ID}`) },
+        { label: "Endless night", hint: `Twenty jobs, each bigger than the last. Know when to cash out.${endless ? ` Your best: ${money(endless.payout)} after ${endless.jobs} jobs.` : ""}`, run: () => nav(`/run/${ENDLESS_ID}`) },
+        { label: "The record", minor: true, hint: "The leaderboard, written by the contract after it checks every proof.", run: () => nav("/record") },
+        { label: "The shop", minor: true, hint: "The Boss Pass, paid in a confidential dollar, and cosmetics you earn with stars.", run: () => nav("/shop") },
+        { label: "Identity", minor: true, hint: "Change your name, your look and your crew.", run: () => nav("/identity") },
+        { ...intro, minor: true },
+        how,
+        settings,
+        about,
+        credits,
+      ];
 
   if (film) return null;
   return (
@@ -59,7 +78,7 @@ export default function Landing() {
             <Logo height={64} />
           </div>
           <p className="display-soft mt-2 text-lg text-mist-dim">
-            Someone at your table is <span className="neon-cyan text-cyan">talking.</span>
+            Someone at your table is <span className="text-cyan">talking.</span>
           </p>
         </motion.div>
 
@@ -70,12 +89,12 @@ export default function Landing() {
         )}
         {panel === "how" && <HowTo onBack={() => setPanel(null)} />}
         {panel === "credits" && (
-          <div className="panel mt-8 max-w-lg rounded-3xl p-6">
+          <div className="panel mt-8 max-w-lg rounded-lg p-6">
             <h2 className="display-soft text-2xl text-mist">Credits</h2>
             <p className="mt-3 text-base text-mist-dim">Built for the Zama Developer Program, Season 5. Encryption by the Zama Protocol (FHEVM) on Ethereum Sepolia.</p>
             <p className="mt-2 text-base text-mist-dim">People and animations: Quaternius (CC0). The city, the rooms and the cars are built in code for SNITCH. Music and sound are generated live in your browser. Full list in CREDITS.md.</p>
             <p className="mt-4 text-sm text-mist-dim">This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
-            <button onClick={() => setPanel(null)} className="mt-5 h-11 rounded-full border border-line px-6 text-base text-mist hover:border-violet">
+            <button onClick={() => setPanel(null)} className="mt-5 h-11 rounded-md bg-white/[0.06] px-6 text-base text-mist hover:bg-white/[0.1]">
               Back
             </button>
           </div>

@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Check, Dices } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
@@ -7,7 +8,7 @@ import { audio } from "../fx/audio";
 import { useAccount } from "../chain/account";
 import { useSnitch } from "../game/store";
 import { useSceneAudio } from "../hooks/useSceneAudio";
-import { BOSS_LOOKS, CREW_TAGS, useProfile } from "../settings/store";
+import { BOSS_LOOKS, useProfile } from "../settings/store";
 
 const clean = (s: string) => s.replace(/[^\p{L}\p{N} '-]/gu, "").slice(0, 16);
 
@@ -40,7 +41,7 @@ function NameField({ label, hint, value, set, ideas, field, error }: { label: st
           maxLength={16}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={clsx("h-12 min-w-0 flex-1 rounded-xl border bg-ink/70 px-4 text-lg text-mist placeholder:text-mist-faint focus:outline-none", error ? "border-heat" : "border-line focus:border-cyan")}
+          className={clsx("h-12 min-w-0 flex-1 rounded-md border bg-ink/70 px-4 text-lg text-mist placeholder:text-mist-faint focus:outline-none", error ? "border-heat" : "border-line focus:border-cyan")}
         />
         <button
           type="button"
@@ -50,9 +51,9 @@ function NameField({ label, hint, value, set, ideas, field, error }: { label: st
           }}
           aria-label={`Random idea for ${label.toLowerCase()}`}
           title="Pick one for me"
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-line bg-ink/60 text-2xl transition-colors hover:border-violet focus-visible:border-cyan"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-white/[0.06] text-2xl transition-colors hover:bg-white/[0.1] "
         >
-          🎲
+          <Dices className="size-6" aria-hidden />
         </button>
       </div>
       {error && (
@@ -67,6 +68,10 @@ function NameField({ label, hint, value, set, ideas, field, error }: { label: st
 export default function Identity() {
   const nav = useNavigate();
   const saved = useProfile((s) => s.identity);
+  const existing = !!saved;
+  // straight out of the prologue, before ever picking a name
+  const prologueDone = useSnitch((s) => !!s.progress[0]);
+  const fresh = !saved && prologueDone;
   const setIdentity = useProfile((s) => s.setIdentity);
   const setPreview = useProfile((s) => s.setPreview);
   const [boss, setBoss] = useState(saved?.boss ?? "");
@@ -130,31 +135,32 @@ export default function Identity() {
       <div className="pointer-events-none fixed inset-0 bg-ink/85 lg:bg-[linear-gradient(90deg,rgb(7_5_14/0.92)_0%,rgb(7_5_14/0.75)_48%,rgb(7_5_14/0)_75%)]" />
       <TopBar />
       <main className="relative mx-auto w-full max-w-7xl px-4 pb-10 sm:px-8">
-        <motion.form onSubmit={(e) => void submit(e)} noValidate className="panel pointer-events-auto w-full max-w-xl rounded-3xl p-5 sm:p-8" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="eyebrow text-violet">New boss</p>
-          <h1 className="display neon-violet mt-1 text-3xl text-mist sm:text-5xl">Who runs this crew?</h1>
-          <p className="mt-2 text-base text-mist-dim">Pick a face and two names. It takes ten seconds, and you can change it later.</p>
+        <motion.form onSubmit={(e) => void submit(e)} noValidate className="panel pointer-events-auto w-full max-w-xl rounded-lg p-5 sm:p-8" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="eyebrow text-mist-dim">{fresh ? "Ten years later" : existing ? "Your boss" : "New boss"}</p>
+          <h1 className="display mt-1 text-3xl text-mist sm:text-5xl">Who runs this crew?</h1>
+          <p className="mt-2 text-base text-mist-dim">
+            {fresh ? "You got out. Ash didn't. Pick a face and two names to keep your progress. It takes ten seconds." : "Pick a face and two names. It takes ten seconds, and you can change it later."}
+          </p>
           {account.kind === "none" && (
-            <button type="button" onClick={() => void signIn()} disabled={!!account.busy} className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-ink/60 px-4 py-3 text-left transition-colors hover:border-cyan disabled:opacity-60">
+            <button type="button" onClick={() => void signIn()} disabled={!!account.busy} className="mt-4 flex w-full items-center justify-between gap-3 rounded-lg bg-white/[0.06] px-5 py-4 text-left transition-colors hover:bg-white/[0.1] disabled:opacity-60">
               <span>
                 <span className="block text-base font-semibold text-mist">Played before on another phone?</span>
                 <span className="block text-sm text-mist-dim">Sign in with your passkey and your boss comes back.</span>
               </span>
-              <span className="shrink-0 rounded-full bg-violet/25 px-3 py-1.5 text-sm font-semibold text-mist">{account.busy === "signin" ? "Signing in…" : "Sign in"}</span>
+              <span className="shrink-0 rounded-md bg-white/[0.1] px-3 py-1.5 text-sm font-semibold text-mist">{account.busy === "signin" ? "Signing in…" : "Sign in"}</span>
             </button>
           )}
           {note && (
-            <p className="mt-3 rounded-xl border border-violet/40 bg-violet/10 px-3.5 py-2.5 text-sm text-mist" role="status">
+            <p className="mt-3 rounded-md border-l-[3px] border-mist-dim bg-white/[0.05] px-3.5 py-2.5 text-sm text-mist" role="status">
               {note}
             </p>
           )}
 
           <fieldset className="mt-5">
-            <legend className="text-base font-semibold text-mist">1 · Pick your boss</legend>
+            <legend className="text-base font-semibold text-mist">Pick your boss</legend>
             <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-3" role="radiogroup" aria-label="Your boss">
               {BOSS_LOOKS.map((b, i) => {
                 const on = look === i;
-                const colour = CREW_TAGS[b.tag].color;
                 return (
                   <button
                     key={b.name}
@@ -166,14 +172,15 @@ export default function Identity() {
                       audio.select();
                       setLook(i);
                     }}
-                    className={clsx("group relative overflow-hidden rounded-2xl border-2 text-left transition-transform focus-visible:outline-none", on ? "scale-[1.02] border-cyan" : "border-line hover:border-violet focus-visible:border-violet")}
-                    style={on ? { boxShadow: `0 0 26px ${colour}55` } : undefined}
+                    className={clsx("group relative overflow-hidden rounded-lg border-2 text-left", on ? "border-cyan" : "border-transparent hover:border-mist-faint")}
                   >
                     <img src={b.photo} alt="" width={240} height={300} className={clsx("aspect-[4/5] w-full object-cover transition-[filter]", on ? "" : "brightness-75 saturate-50 group-hover:brightness-100 group-hover:saturate-100")} />
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/85 to-transparent px-1.5 pt-6 pb-1.5 sm:px-2.5 sm:pb-2">
                       <span className="display-soft block text-sm leading-tight text-mist sm:text-base">{b.name.replace("The ", "")}</span>
                     </span>
-                    {on && <span className="absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-cyan text-xs font-bold text-ink sm:h-7 sm:w-7 sm:text-sm" aria-hidden>✓</span>}
+                    {on && <span className="absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-cyan text-sm font-bold text-ink sm:h-7 sm:w-7 sm:text-sm" aria-hidden>
+                        <Check className="size-4" strokeWidth={3} />
+                      </span>}
                   </button>
                 );
               })}
@@ -184,13 +191,13 @@ export default function Identity() {
           </fieldset>
 
           <fieldset className="mt-5 space-y-4">
-            <legend className="text-base font-semibold text-mist">2 · Your names</legend>
+            <legend className="text-base font-semibold text-mist">Your names</legend>
             <NameField label="Your street name" hint="What the crew calls you." value={boss} set={setBoss} ideas={BOSS_NAMES} field={bossField} error={bossError} />
             <NameField label="Your crew's name" hint="It goes up in neon over your hideout." value={crew} set={setCrew} ideas={CREW_NAMES} field={crewField} error={crewError} />
           </fieldset>
 
           {stuck ? (
-            <div className="mt-7 rounded-2xl border border-heat/50 bg-heat/10 p-4" role="alert">
+            <div className="mt-7 rounded-lg border border-heat/50 bg-heat/10 p-4" role="alert">
               <p className="text-base font-semibold text-mist">No passkey was made.</p>
               <p className="mt-1 text-sm text-mist-dim">A passkey keeps your boss safe and brings it back on your other devices. Without one, your boss lives on this device only.</p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -217,7 +224,7 @@ export default function Identity() {
           )}
           <p className="mt-3 text-sm text-mist-faint">
             {account.kind === "none" ? "Your account is a passkey: Face ID, a fingerprint or your screen lock. No password, no email. " : ""}
-            Sound, picture quality and text size are under the ⚙ gear, top right.
+            Sound, picture quality and text size are under Settings, top right.
           </p>
         </motion.form>
       </main>

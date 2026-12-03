@@ -4,7 +4,7 @@ import { haptics } from "../fx/haptics";
 import { SCENES } from "../story/script";
 import { BOSS_LOOKS, useProfile } from "../settings/store";
 import { CHAPTERS, HEAT_MAX, MODES, castOf, starsFor, teamSize, type Chapter, type Difficulty, type Job, type Member, type Mode, type Target, type Venue } from "./data";
-import { createRehearsalTable, type Phase, type Reveal, type TableEngine } from "./engine";
+import { createPrologueTable, createRehearsalTable, type Phase, type Reveal, type TableEngine } from "./engine";
 import { roomHost, useRoom } from "../rooms/store";
 import { useChain } from "../chain/store";
 import type { Evidence } from "./suspicion";
@@ -229,7 +229,9 @@ export const useSnitch = create<State>((set, get) => {
       // a new job, a change of clothes
       const st = get();
       const crew = st.chapter ? st.crew.map((m) => ({ ...m, outfit: outfitFor(st.chapter!.id, m.id, st.job) })) : st.crew;
-      set({ status: "scout", scene: undefined, selected: [], tool: "team", plan: { choices: [] }, crew });
+      // A step that hasn't been taught yet is skipped: straight to picking the crew.
+      const skipPrep = !!st.chapter?.jobs[st.job]?.skip?.includes("prep");
+      set({ status: skipPrep ? "plan" : "scout", scene: undefined, selected: [], tool: "team", plan: { choices: [] }, crew });
       const s = get();
       if (s.chapter?.rules?.loyalty && s.loyalty < 40) {
         const pool = s.crew.map((m) => m.id).filter((id) => !s.out.includes(id) && !s.benched.includes(id));
@@ -308,7 +310,7 @@ export const useSnitch = create<State>((set, get) => {
       const my = ++run;
       waiting = null;
       const mode = MODES[get().difficulty];
-      engine = createRehearsalTable(1, roomHost.active() ? { seats: roomHost.humanSeats(), begin: roomHost.begin, words: roomHost.words } : undefined, id === DAILY_ID ? dailySeed() : undefined);
+      engine = chapter.prologue && !roomHost.active() ? createPrologueTable() : createRehearsalTable(1, roomHost.active() ? { seats: roomHost.humanSeats(), begin: roomHost.begin, words: roomHost.words } : undefined, id === DAILY_ID ? dailySeed() : undefined);
       set({
         chapter,
         mode,

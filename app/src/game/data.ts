@@ -66,8 +66,10 @@ export interface Job {
   after?: string;
   /** Last job of the chapter. */
   boss?: boolean;
-  /** Story-forced outcome (the prologue's harbour raid). */
-  forced?: "tipped";
+  /** Story-forced outcome: the prologue scripts every job so its lesson always lands. */
+  forced?: "tipped" | "clean";
+  /** Steps left out while they haven't been taught yet (the prologue teaches one idea per job). */
+  skip?: ("prep" | "radio" | "game")[];
 }
 
 export const teamSize = (j: Job) => j.roles.length;
@@ -134,9 +136,12 @@ export const CHAPTERS: Chapter[] = [
     tagline: "Ten years ago. You, Ash, and three others. Someone already talked.",
     cast: ["ash", "juno", "gage", "lola"],
     jobs: [
-      { name: "Corner store", roles: ["Muscle", "Driver"], take: 800, task: P, target: "table", venue: "pawn", beats: ["patrol", "clerk"], about: "Marsh Street. The owner keeps the week's cash under the register.", after: "p_after1" },
-      { name: "Bookmaker", roles: ["Lookout", "Inside"], take: 2400, task: P, target: "table", venue: "cards", beats: ["drunk", "backdoor"], about: "Saturday's bets, still in the drawer on Sunday morning.", after: "p_after2" },
-      { name: "The Harbour", roles: ["Driver", "Muscle", "Inside"], take: 200000, task: P, target: "vault", venue: "dock", beats: ["floodlight", "radio"], about: "Container eleven. Two hundred grand in watches. One guard who owes Juno.", boss: true, forced: "tipped" },
+      // Job 1 teaches picking a crew. Job 2 teaches reading the board when the police show up.
+      // Job 3 teaches following a suspect and doing the hands-on part. Prep, the radio and the
+      // getaway come one at a time in chapter 1.
+      { name: "Corner store", roles: ["Muscle", "Driver"], take: 800, task: P, target: "table", venue: "pawn", beats: ["patrol", "clerk"], about: "Marsh Street. The owner keeps the week's cash under the register.", after: "p_after1", forced: "clean", skip: ["prep", "radio", "game"] },
+      { name: "Bookmaker", roles: ["Lookout", "Inside"], take: 2400, task: P, target: "table", venue: "cards", beats: ["drunk", "backdoor"], about: "Saturday's bets, still in the drawer on Sunday morning.", after: "p_after2", forced: "tipped", skip: ["prep", "radio", "game"] },
+      { name: "The Harbour", roles: ["Driver", "Muscle", "Inside"], take: 200000, task: P, target: "vault", venue: "dock", beats: ["floodlight", "radio"], about: "Container eleven. Two hundred grand in watches. One guard who owes Juno.", boss: true, forced: "tipped", skip: ["prep", "radio"] },
     ],
     skimmer: false,
     wiretap: false,

@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Lock, LockOpen, Volume2, VolumeX } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -20,12 +21,12 @@ export function Button({ kind = "mist", size = "md", className, onClick, childre
         onClick?.(e);
       }}
       className={clsx(
-        "relative inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[transform,background,box-shadow,color,border-color] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35",
-        size === "lg" ? "h-14 px-8 text-base" : "h-11 px-5 text-sm",
-        kind === "cyan" && "bg-cyan text-ink shadow-[0_0_0_1px_rgb(0_229_255/0.5),0_0_34px_-6px_rgb(0_229_255/0.75)] hover:bg-cyan-hot",
+        "relative inline-flex select-none items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-[background-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-40",
+        size === "lg" ? "h-14 px-7 text-lg" : "h-11 px-5 text-base",
+        kind === "cyan" && "bg-cyan text-ink hover:bg-cyan-hot",
         kind === "mist" && "bg-mist text-ink hover:bg-white",
-        kind === "ghost" && "border border-line bg-ink/50 text-mist hover:border-violet hover:bg-amethyst/30",
-        kind === "heat" && "border border-heat/60 bg-heat/10 text-heat hover:bg-heat/20",
+        kind === "ghost" && "bg-white/[0.07] text-mist hover:bg-white/[0.12]",
+        kind === "heat" && "bg-heat/15 text-heat hover:bg-heat/25",
         className,
       )}
     >
@@ -46,14 +47,11 @@ export function MuteButton() {
           audio.click();
         }
       }}
-      className="grid h-10 w-10 place-items-center rounded-full border border-line bg-ink/50 text-mist-dim hover:text-mist"
+      className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.07] text-mist-dim transition-colors hover:bg-white/[0.12] hover:text-mist"
       aria-label={muted ? "Turn sound on" : "Turn sound off"}
       aria-pressed={!muted}
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-        <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
-        {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" />}
-      </svg>
+      {muted ? <VolumeX className="size-[18px]" aria-hidden /> : <Volume2 className="size-[18px]" aria-hidden />}
     </button>
   );
 }
@@ -86,7 +84,7 @@ export function Ritual({ phase, label }: { phase?: string; label?: string }) {
       <span className="text-sm text-mist">{label ?? PHASE_COPY[phase]}</span>
       <span className="relative h-[2px] w-44 overflow-hidden rounded-full bg-line">
         <motion.span
-          className="absolute inset-y-0 w-1/3 rounded-full bg-cyan shadow-[0_0_12px_rgb(0_229_255)]"
+          className="absolute inset-y-0 w-1/3 rounded-full bg-cyan"
           animate={{ x: ["-100%", "300%"] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
         />
@@ -110,6 +108,57 @@ export function Stars({ n, size = 14 }: { n: number; size?: number }) {
         </svg>
       ))}
     </span>
+  );
+}
+
+/** A line about who can see what. A leading 🔒 or 🔓 in the copy becomes a drawn padlock. */
+export function Sealed({ text, className }: { text: string; className?: string }) {
+  const open = text.startsWith("🔓");
+  const body = text.replace(/^[🔒🔓]\s*/u, "");
+  return (
+    <p className={clsx("flex gap-2.5 text-mist", className)}>
+      {open ? <LockOpen className="mt-[0.2em] size-[1.05em] shrink-0 text-cyan" aria-label="Unlocked" /> : <Lock className="mt-[0.2em] size-[1.05em] shrink-0 text-cyan" aria-label="Locked" />}
+      <span>{body}</span>
+    </p>
+  );
+}
+
+export interface Option<T extends string | number> {
+  id: T;
+  label: string;
+  /** A second, quieter line under the label. */
+  sub?: string;
+}
+
+/** A row of mutually exclusive choices. Equal widths when `fill`, so long labels never push it off screen. */
+export function Segmented<T extends string | number>({ options, value, onChange, label, fill, size = "md" }: { options: Option<T>[]; value: T; onChange(v: T): void; label: string; fill?: boolean; size?: "sm" | "md" }) {
+  return (
+    <div role="radiogroup" aria-label={label} className={clsx("gap-1 rounded-md bg-white/[0.06] p-1", fill ? "grid w-full" : "inline-flex")} style={fill ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <button
+            key={String(o.id)}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => {
+              audio.unlock();
+              audio.click();
+              onChange(o.id);
+            }}
+            className={clsx(
+              "flex min-w-0 flex-col items-center justify-center rounded px-3 text-center font-semibold transition-colors",
+              o.sub ? "min-h-14 py-1.5" : size === "sm" ? "h-8 text-sm" : "h-10",
+              on ? "bg-mist text-ink" : "text-mist-dim hover:bg-white/[0.06] hover:text-mist",
+            )}
+          >
+            <span className="truncate">{o.label}</span>
+            {o.sub && <span className={clsx("truncate text-sm font-normal", on ? "text-ink/70" : "text-mist-faint")}>{o.sub}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

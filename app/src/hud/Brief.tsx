@@ -24,16 +24,17 @@ export function Brief() {
   const favors = useSnitch((s) => s.favors);
   const mode = useSnitch((s) => s.mode);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const full = useMemo(() => !!chapter.prologue || !sawHowTo(), [chapter.id]);
+  // the long how-to plays once, the first time a story chapter starts (the prologue teaches by playing)
+  const full = useMemo(() => !chapter.prologue && !sawHowTo(), [chapter.id]);
   const parts = useMemo(() => briefParts(chapter, mode, { onChain, room: roomHost.active(), fullHowTo: full, favors }), [chapter, mode, onChain, full, favors]);
   return (
-    <motion.div className="overlay pointer-events-auto z-30 bg-ink/60 backdrop-blur-sm max-sm:items-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="overlay pointer-events-auto z-30 bg-ink/60 max-sm:items-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="w-full max-w-xl" initial={{ y: 24, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 240, damping: 24 }}>
         <Crawl
-          eyebrow={`${chapter.prologue ? "Prologue" : `Chapter ${chapter.id}`} · ${mode.name} (${DIFFICULTY_PLAIN[mode.id]}) · ${chapter.jobs.length} jobs · ${onChain ? "on-chain" : "practice"}`}
+          eyebrow={chapter.prologue ? "Prologue" : `Chapter ${chapter.id} · ${mode.name} (${DIFFICULTY_PLAIN[mode.id]}) · ${chapter.jobs.length} jobs · ${onChain ? "on-chain" : "practice"}`}
           title={chapter.name}
           parts={parts}
-          onEnd={markHowTo}
+          onEnd={chapter.prologue ? undefined : markHowTo}
         >
         <div className="flex min-h-14 items-center justify-center">
           {error ? (
@@ -50,7 +51,7 @@ export function Brief() {
             </div>
           ) : open && !busy ? (
             <div className="w-full">
-              <p className="rounded-xl border border-cyan/40 bg-cyan/5 px-3.5 py-2.5 text-sm text-mist">
+              <p className="rounded-md border border-cyan/40 bg-cyan/5 px-3.5 py-2.5 text-sm text-mist">
                 {open.stage === 2
                   ? "You walked away from this run, but the reveal never came through. It's waiting on-chain."
                   : `You have a run of this chapter still open on Sepolia: ${open.job >= chapter.jobs.length ? "every job done" : `job ${open.job + 1} of ${chapter.jobs.length} next`}. Pick it up where you left off, or start the chapter over.`}

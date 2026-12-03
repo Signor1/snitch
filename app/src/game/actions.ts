@@ -45,9 +45,10 @@ async function runJob({ get, set, engine, alive, on, ask }: Ctx) {
   engine.rollOut?.(team);
   set({ busy: "job", status: "job", note: undefined, plan, cut: { state: "go", beat: "arrive", beatAt: now(), target: j.target, venue: j.venue, bust: bustFor(chapter.id, s.job), at: now(), team, job: j.name, gained: 0 } });
 
+  const skip = new Set(j.skip ?? []);
   await wait(ESTABLISH_MS);
   if (!alive()) return;
-  plan.choices[0] = Number(await ask({ kind: "choice", event: j.beats[0], seconds, known }));
+  if (!skip.has("radio")) plan.choices[0] = Number(await ask({ kind: "choice", event: j.beats[0], seconds, known }));
   if (!alive()) return;
 
   audio.door();
@@ -55,9 +56,9 @@ async function runJob({ get, set, engine, alive, on, ask }: Ctx) {
   await wait(DOOR_MS);
   if (!alive()) return;
   const game = GAME_FOR[j.target];
-  plan.game = Number(await ask({ kind: "game", game, easy: plan.scout === "plans", skilled: hasSkill(j, team, s.crew, GAME_SKILL[game]) })) / 100;
+  if (!skip.has("game")) plan.game = Number(await ask({ kind: "game", game, easy: plan.scout === "plans", skilled: hasSkill(j, team, s.crew, GAME_SKILL[game]) })) / 100;
   if (!alive()) return;
-  plan.choices[1] = Number(await ask({ kind: "choice", event: j.beats[1], seconds, known }));
+  if (!skip.has("radio")) plan.choices[1] = Number(await ask({ kind: "choice", event: j.beats[1], seconds, known }));
   if (!alive()) return;
   set({ plan: { ...plan } });
 
