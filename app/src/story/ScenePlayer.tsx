@@ -40,7 +40,65 @@ function Subtitle({ who, text, onDone, register }: { who?: Speaker; text: string
         {t.shown}
         <span className="opacity-0">{text.slice(t.shown.length)}</span>
       </p>
-      <button onClick={onDone} className={clsx("eyebrow mt-4 text-mist-faint transition-opacity", t.done ? "opacity-100" : "opacity-0")} aria-label="Next line">
+      <button onClick={onDone} className={clsx("mt-4 h-11 px-4 text-base text-mist-dim transition-opacity", t.done ? "opacity-100" : "opacity-0")} aria-label="Next line">
+        Tap to continue ▸
+      </button>
+    </motion.div>
+  );
+}
+
+type Said = { who?: Speaker; text: string; key: number };
+
+/** One line, typed out. Earlier lines sit above it and slide up as new ones arrive. */
+function Typed({ text, register }: { text: string; register(f: () => boolean): void }) {
+  const t = useTyped(text);
+  useEffect(() => register(() => (t.done ? false : (t.finish(), true))), [t, register]);
+  return (
+    <>
+      {t.shown}
+      <span className="opacity-0">{text.slice(t.shown.length)}</span>
+    </>
+  );
+}
+
+/** The story dialog box: lines come in at the bottom and push the older ones upward. */
+function DialogBox({ said, onDone, register }: { said: Said[]; onDone(): void; register(f: () => boolean): void }) {
+  const last = said[said.length - 1];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 12 }}
+      transition={{ duration: 0.4, ease }}
+      className="panel pointer-events-auto mx-auto flex w-full max-w-3xl flex-col rounded-3xl bg-ink/75 px-5 pt-4 pb-3 sm:px-7 sm:pt-5"
+    >
+      <div className="flex max-h-[38dvh] flex-col justify-end gap-3 overflow-hidden [mask-image:linear-gradient(transparent,#000_30%)]" aria-live="polite">
+        <AnimatePresence initial={false}>
+          {said.map((l) => {
+            const now = l === last;
+            return (
+              <motion.div
+                key={l.key}
+                layout="position"
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: now ? 1 : 0.5, y: 0 }}
+                exit={{ opacity: 0, y: -30 }}
+                transition={{ duration: 0.45, ease }}
+              >
+                {l.who ? (
+                  <p className="eyebrow mb-1 text-[0.8rem]" style={{ color: TONE[l.who] ?? "#00e5ff" }}>
+                    {NAMES[l.who]}
+                  </p>
+                ) : (
+                  <p className="eyebrow mb-1 text-[0.8rem] text-mist-faint">Story</p>
+                )}
+                <p className={clsx("text-[1.2rem] leading-snug text-mist sm:text-[1.55rem]", !l.who && "italic")}>{now ? <Typed text={l.text} register={register} /> : l.text}</p>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+      <button onClick={onDone} className="mt-2 h-11 self-end rounded-full px-4 text-base font-semibold text-cyan" aria-label="Next line">
         Tap to continue ▸
       </button>
     </motion.div>
@@ -93,7 +151,7 @@ function PhoneThread({ who, texts, onDone }: { who: Speaker; texts: string[]; on
           </span>
           <div>
             <p className="text-sm font-semibold text-mist">{unknown ? "Unknown number" : NAMES[who]}</p>
-            <p className="text-[11px] text-mist-faint">{unknown ? "No caller ID" : "Mobile"}</p>
+            <p className="text-xs text-mist-faint">{unknown ? "No caller ID" : "Mobile"}</p>
           </div>
         </div>
         <div className="mt-3 flex min-h-28 flex-col gap-2">
@@ -193,8 +251,8 @@ function Photo({ caption, note, onDone }: { caption: string; note: string; onDon
           <rect width="400" height="300" filter="url(#grain)" />
         </svg>
         <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgb(0_0_0/0.25)_50%)] bg-[length:100%_3px] mix-blend-multiply" />
-        <p className="num absolute top-2 left-2 text-[11px] text-[#e6e0c9]/80">{stamp}</p>
-        <p className="num absolute right-2 bottom-2 text-[11px] text-[#ff4040]/80">● REC</p>
+        <p className="num absolute top-2 left-2 text-xs text-[#e6e0c9]/80">{stamp}</p>
+        <p className="num absolute right-2 bottom-2 text-xs text-[#ff4040]/80">● REC</p>
       </div>
       <p className="mt-3 font-[cursive] text-[15px] leading-snug text-[#2a2620]">{caption}</p>
       <p className="mt-1 text-sm font-semibold text-[#9a1b1b]">{note}</p>
@@ -238,6 +296,23 @@ export function ScenePlayer() {
     return out;
   }, [line, i, queue, vars]);
 
+  // The last few spoken lines in a row, for the dialog box.
+  const said = useMemo<Said[]>(() => {
+    if (line?.t !== "say" && line?.t !== "narr") return [];
+    const out: Said[] = [];
+    for (let k = i; k >= 0 && out.length < 3; k--) {
+      const l = queue[k];
+      if (l.t !== "say" && l.t !== "narr") break;
+      out.unshift({ who: l.t === "say" ? l.who : undefined, text: fill(l.text, vars), key: k });
+    }
+    return out;
+  }, [line, i, queue, vars]);
+  // Where this run of spoken lines began: the dialog box stays up for all of them.
+  const dialogStart = useMemo(() => {
+    let k = i;
+    while (k > 0 && (queue[k - 1].t === "say" || queue[k - 1].t === "narr")) k--;
+    return k;
+  }, [i, queue]);
   const finisher = useRef<() => boolean>(() => false);
   const register = useCallback((f: () => boolean) => void (finisher.current = f), []);
   const advance = useCallback(() => {
@@ -293,7 +368,7 @@ export function ScenePlayer() {
           setSpeaker(undefined);
           done();
         }}
-        className="eyebrow absolute top-[calc(11dvh+0.75rem)] right-5 z-10 rounded-full border border-line bg-ink/60 px-3 py-1.5 text-mist-dim hover:text-mist"
+        className="absolute top-[calc(11dvh+0.75rem)] right-4 z-10 h-11 rounded-full border border-line bg-ink/70 px-5 text-base font-semibold text-mist hover:border-cyan"
       >
         Skip scene
       </button>
@@ -302,9 +377,8 @@ export function ScenePlayer() {
         {line.t === "title" ? (
           <TitleCard key={i} text={fill(line.text, vars)} sub={line.sub && fill(line.sub, vars)} onDone={advance} />
         ) : (
-          <motion.div key={line.t === "text" ? `thread-${line.who}-${i - thread.length + 1}` : i} className="absolute inset-x-0 bottom-[calc(11dvh+1.5rem)] flex justify-center px-5" onClick={(e) => (line.t === "text" || line.t === "photo") && e.stopPropagation()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {line.t === "say" && <Subtitle who={line.who} text={fill(line.text, vars)} onDone={advance} register={register} />}
-            {line.t === "narr" && <Subtitle text={fill(line.text, vars)} onDone={advance} register={register} />}
+          <motion.div key={line.t === "text" ? `thread-${line.who}-${i - thread.length + 1}` : line.t === "say" || line.t === "narr" ? `dialog-${dialogStart}` : i} className="absolute inset-x-0 bottom-[calc(11dvh+1.5rem)] flex justify-center px-5" onClick={(e) => (line.t === "text" || line.t === "photo") && e.stopPropagation()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {(line.t === "say" || line.t === "narr") && <DialogBox said={said} onDone={advance} register={register} />}
             {line.t === "text" && <PhoneThread who={line.who} texts={thread} onDone={advance} />}
             {line.t === "call" && <Call who={line.who} lines={line.lines.map((l) => fill(l, vars))} onDone={advance} register={register} />}
             {line.t === "photo" && <Photo caption={fill(line.caption, vars)} note={fill(line.note, vars)} onDone={advance} />}

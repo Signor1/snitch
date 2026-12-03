@@ -24,10 +24,10 @@ export default function Evidence() {
           <div>
             <p className="eyebrow text-[#f2d9a6]">Who is Echo?</p>
             <h1 className="display mt-1 text-5xl text-[#fff3dc] sm:text-6xl" style={{ textShadow: "0 3px 0 #2a1a0c" }}>
-              The evidence board
+              The clue board
             </h1>
             <p className="mt-2 max-w-xl text-[#f2d9a6]">
-              {found.length} of {FILES.length} files. A perfect job turns one up: clean, nothing skimmed, the inside work done well. Find them all to learn the truth.
+              {found.length} of {FILES.length} clues. A perfect job turns one up: clean, nothing stolen, the hands-on part done well. Find them all to learn the truth.
             </p>
           </div>
           <Button kind="ghost" onClick={() => nav(-1)}>
@@ -53,13 +53,13 @@ export default function Evidence() {
                     <span className="absolute top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-[#c4232b] shadow-[0_2px_0_#5e0d12,inset_0_-2px_0_#7e1218]" />
                     {have ? (
                       <>
-                        <p className="text-[10px] font-bold tracking-[0.2em] text-[#9a1b1b] uppercase">File {FILES.indexOf(f) + 1}</p>
+                        <p className="text-xs font-bold tracking-[0.2em] text-[#9a1b1b] uppercase">Clue {FILES.indexOf(f) + 1}</p>
                         <p className="mt-1 font-semibold leading-tight">{f.title}</p>
                         <p className="mt-1.5 font-[cursive] text-[14px] leading-snug">{f.text}</p>
                       </>
                     ) : (
                       <>
-                        <p className="text-[10px] font-bold tracking-[0.2em] uppercase">File {FILES.indexOf(f) + 1} · missing</p>
+                        <p className="text-xs font-bold tracking-[0.2em] uppercase">Clue {FILES.indexOf(f) + 1} · missing</p>
                         <p className="mt-2 text-sm leading-snug">
                           A perfect job at <span className="font-semibold text-[#fff3dc]">{c.jobs[f.job]?.name}</span> turns this up.
                         </p>

@@ -20,7 +20,7 @@ const BASE: Emote[] = ["arms", "idle", "arms", "phone", "idle", "talk", "idle"];
 
 function Body({ m, i, n }: { m: Member; i: number; n: number }) {
   const g = useRef<THREE.Group>(null);
-  const ring = useRef<THREE.MeshStandardMaterial>(null);
+  const ring = useRef<THREE.MeshToonMaterial>(null);
   const tap = useSnitch((s) => s.tap);
   const selected = useSnitch((s) => s.selected.includes(m.id));
   const tool = useSnitch((s) => s.tool);
@@ -70,7 +70,7 @@ function Body({ m, i, n }: { m: Member; i: number; n: number }) {
       </Suspense>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
         <ringGeometry args={[0.3, 0.335, 48]} />
-        <meshStandardMaterial ref={ring} color={tone} emissive={tone} emissiveIntensity={0} transparent opacity={0.55} toneMapped={false} />
+        <meshToonMaterial ref={ring} color={tone} emissive={tone} emissiveIntensity={0} transparent opacity={0.55} toneMapped={false} />
       </mesh>
       {/* click target */}
       <mesh
@@ -91,7 +91,8 @@ function Body({ m, i, n }: { m: Member; i: number; n: number }) {
       >
         <cylinderGeometry args={[0.32, 0.32, 1.9, 8]} />
       </mesh>
-      {!away && status !== "brief" && status !== "story" && (
+      {/* names only where you pick people, so they never sit over the HUD's own text */}
+      {!away && (status === "plan" || status === "aftermath" || status === "ended" || selected) && (
         <Html position={[0, 2.02, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
           <span
             className={`eyebrow whitespace-nowrap rounded-full border px-2.5 py-1 backdrop-blur-sm ${

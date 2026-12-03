@@ -69,7 +69,7 @@ export function Menu({ items, onBack, size = "lg" }: { items: MenuItem[]; onBack
                   audio.click();
                   it.run();
                 }}
-                className={clsx("group flex w-full items-center gap-3 text-left transition-[padding,color] duration-200", "py-1", it.disabled ? "cursor-not-allowed text-mist-faint" : on ? "pl-3 text-cyan" : "text-mist-dim hover:text-mist")}
+                className={clsx("group flex w-full items-center gap-3 text-left transition-[padding,color] duration-200", "min-h-11 py-1", it.disabled ? "cursor-not-allowed text-mist-faint" : on ? "pl-3 text-cyan" : "text-mist-dim hover:text-mist")}
               >
                 <span className={clsx("h-[2px] rounded-full bg-cyan transition-[width] duration-200", on && !it.disabled ? "w-8 shadow-[0_0_10px_#00e5ff]" : "w-0")} />
                 <span className={clsx("display", size === "lg" ? "text-[1.7rem] sm:text-[2.1rem]" : "text-2xl sm:text-3xl", on && !it.disabled && "neon-cyan")}>{it.label}</span>
@@ -79,7 +79,7 @@ export function Menu({ items, onBack, size = "lg" }: { items: MenuItem[]; onBack
           );
         })}
       </ul>
-      <p className="mt-5 min-h-6 max-w-md text-sm text-mist-dim" aria-live="polite">
+      <p className="mt-5 min-h-6 max-w-md text-base text-mist-dim" aria-live="polite">
         {items[at]?.hint}
       </p>
     </div>
@@ -87,9 +87,9 @@ export function Menu({ items, onBack, size = "lg" }: { items: MenuItem[]; onBack
 }
 
 export function Hints({ back }: { back?: boolean }) {
-  const K = ({ children }: { children: React.ReactNode }) => <kbd className="num rounded border border-line bg-ink/70 px-1.5 py-0.5 text-[11px] text-mist">{children}</kbd>;
+  const K = ({ children }: { children: React.ReactNode }) => <kbd className="num rounded border border-line bg-ink/70 px-1.5 py-0.5 text-xs text-mist">{children}</kbd>;
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-mist-faint max-sm:hidden">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-mist-dim max-sm:hidden">
       <span>
         <K>↑</K> <K>↓</K> Move
       </span>

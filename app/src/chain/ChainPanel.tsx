@@ -50,7 +50,7 @@ export function ChainPanel() {
               </>
             )}
             {showKey && (
-              <p className="num w-full break-all rounded-xl border border-heat/50 bg-heat/10 p-2.5 text-[11px] text-mist">
+              <p className="num w-full break-all rounded-xl border border-heat/50 bg-heat/10 p-2.5 text-xs text-mist">
                 {exportGameKey()}
                 <span className="mt-1 block font-sans text-mist-dim">This key controls your game wallet (test ETH only). Don't share it.</span>
               </p>

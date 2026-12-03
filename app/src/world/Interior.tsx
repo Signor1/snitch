@@ -9,6 +9,7 @@ import { Character, type Emote } from "./Character";
 import { precompile } from "./Region";
 import { STREET_X } from "./Street";
 import { Goal, Venue } from "./Venues";
+import { Practical } from "./Practical";
 
 /** Interior set, far from the others. */
 export const INSIDE_X = 160;
@@ -197,7 +198,7 @@ function Flashbang({ on }: { on: boolean }) {
   useFrame((_, dt) => {
     if (l.current) l.current.intensity = THREE.MathUtils.damp(l.current.intensity, 0, 5, dt);
   });
-  return <pointLight ref={l} position={[2.4, 1.4, 0.6]} color="#ffffff" intensity={0} distance={22} />;
+  return <Practical ref={l} position={[2.4, 1.4, 0.6]} color="#ffffff" intensity={0} distance={22} />;
 }
 
 function Firefight({ on }: { on: boolean }) {
@@ -225,8 +226,8 @@ function Firefight({ on }: { on: boolean }) {
   });
   return (
     <>
-      <pointLight ref={a} position={[3.3, 1.45, 1.2]} color="#ffd9a0" intensity={0} distance={9} />
-      <pointLight ref={b} position={[-0.4, 1.45, -0.2]} color="#ffd9a0" intensity={0} distance={9} />
+      <Practical ref={a} position={[3.3, 1.45, 1.2]} color="#ffd9a0" intensity={0} distance={9} />
+      <Practical ref={b} position={[-0.4, 1.45, -0.2]} color="#ffd9a0" intensity={0} distance={9} />
     </>
   );
 }
@@ -263,8 +264,8 @@ export function Interior() {
   return (
     <group position={[INSIDE_X, 0, 0]}>
       {venue && <Venue kind={venue} name={name} fight={fight} />}
-      <pointLight ref={red} position={[6.6, 1.6, 3.2]} color={HEAT} intensity={0} distance={16} />
-      <pointLight ref={blue} position={[6.6, 1.6, 1.2]} color="#1f6bff" intensity={0} distance={16} />
+      <Practical ref={red} position={[6.6, 1.6, 3.2]} color={HEAT} intensity={0} distance={16} />
+      <Practical ref={blue} position={[6.6, 1.6, 1.2]} color="#1f6bff" intensity={0} distance={16} />
 
       {venue && target && <Goal target={target} venue={venue} open={open} />}
       {cut && inside && (

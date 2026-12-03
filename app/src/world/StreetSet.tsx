@@ -1,14 +1,17 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Batch } from "./Batch";
 import { Prop } from "./Prop";
-import { useSurface, type Surface } from "./pbr";
+import { toon, GLASS } from "./kit";
+import { Landmark } from "./Landmark";
+import { useTheme, type Theme } from "./themes";
 import { Sign } from "./Venues";
 import type { Venue } from "../game/data";
-import { districtOf, seedOf, type District } from "./places";
+import { seedOf } from "./places";
+import { Practical } from "./Practical";
 
 // Road runs along Z; the mark is on the +X side at z = 0.
 
-const P = "/real/props/";
 export const KERB_X = 4;
 export const FRONT_X = 7; // building line
 const FLOOR_H = 3.1;
@@ -18,7 +21,8 @@ interface Block {
   w: number; // along the street
   h: number;
   d: number;
-  surface: Surface;
+  /** Wall colour. */
+  surface: string;
   side: 1 | -1;
 }
 
@@ -27,9 +31,9 @@ function rng(seed: number) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
-function Building({ b, lit, dark, frame }: { b: Block; lit: THREE.Matrix4[]; dark: THREE.Matrix4[]; frame: THREE.Matrix4[] }) {
-  const wall = useSurface(b.surface, [b.w, b.h], b.surface.startsWith("brick") ? 2.2 : 3);
-  const side = useSurface(b.surface, [b.d, b.h], b.surface.startsWith("brick") ? 2.2 : 3);
+function Building({ b, lit, dark, frame, trim }: { b: Block; lit: THREE.Matrix4[]; dark: THREE.Matrix4[]; frame: THREE.Matrix4[]; trim: string }) {
+  const wall = toon(b.surface);
+  const side = wall;
   const x = b.side * (FRONT_X + b.d / 2);
   // windows go into the parent's shared instanced meshes
   useMemo(() => {
@@ -52,25 +56,16 @@ function Building({ b, lit, dark, frame }: { b: Block; lit: THREE.Matrix4[]; dar
       <mesh position={[x, b.h / 2, b.z]} material={[side, side, wall, wall, wall, wall]} castShadow receiveShadow>
         <boxGeometry args={[b.d, b.h, b.w]} />
       </mesh>
-      {/* face the wall scan the right way round */}
-      <mesh position={[b.side * (FRONT_X - 0.005), b.h / 2, b.z]} rotation={[0, (-b.side * Math.PI) / 2, 0]} material={wall} receiveShadow>
-        <planeGeometry args={[b.w, b.h]} />
-      </mesh>
       {/* cornice and a ledge over the ground floor */}
-      <mesh position={[b.side * (FRONT_X - 0.1), b.h + 0.12, b.z]}>
+      <mesh position={[b.side * (FRONT_X - 0.1), b.h + 0.12, b.z]} material={toon(trim)}>
         <boxGeometry args={[0.5, 0.3, b.w + 0.1]} />
-        <meshStandardMaterial color="#2b2a2c" roughness={0.9} />
-      </mesh>
-      <mesh position={[b.side * (FRONT_X - 0.12), FLOOR_H + 0.25, b.z]}>
-        <boxGeometry args={[0.3, 0.16, b.w]} />
-        <meshStandardMaterial color="#3a3836" roughness={0.9} />
       </mesh>
     </group>
   );
 }
 
 /** Instanced: the whole block's windows in three draw calls. */
-function Windows({ lit, dark, frame }: { lit: THREE.Matrix4[]; dark: THREE.Matrix4[]; frame: THREE.Matrix4[] }) {
+function Windows({ lit, dark, frame, colours }: { lit: THREE.Matrix4[]; dark: THREE.Matrix4[]; frame: THREE.Matrix4[]; colours: string[] }) {
   const a = useRef<THREE.InstancedMesh>(null);
   const b = useRef<THREE.InstancedMesh>(null);
   const c = useRef<THREE.InstancedMesh>(null);
@@ -80,7 +75,7 @@ function Windows({ lit, dark, frame }: { lit: THREE.Matrix4[]; dark: THREE.Matri
       const col = new THREE.Color();
       ms.forEach((m, i) => {
         mesh.setMatrixAt(i, m);
-        if (tint) mesh.setColorAt(i, col.set(["#ffd9a0", "#ffe9c9", "#cfe6ff", "#ffc680"][i % 4]));
+        if (tint) mesh.setColorAt(i, col.set(colours[i % colours.length]).multiplyScalar(1.4));
       });
       mesh.count = ms.length;
       mesh.instanceMatrix.needsUpdate = true;
@@ -94,22 +89,22 @@ function Windows({ lit, dark, frame }: { lit: THREE.Matrix4[]; dark: THREE.Matri
     <>
       <instancedMesh ref={c} args={[undefined, undefined, 600]} frustumCulled={false}>
         <planeGeometry />
-        <meshStandardMaterial color="#1c1b1d" roughness={0.7} />
+        <meshToonMaterial color="#1c1b1d" />
       </instancedMesh>
       <instancedMesh ref={b} args={[undefined, undefined, 600]} frustumCulled={false}>
         <planeGeometry />
-        <meshStandardMaterial color="#0a0d12" roughness={0.08} metalness={0.9} envMapIntensity={1.6} />
+        <meshBasicMaterial color="#141a26" />
       </instancedMesh>
       <instancedMesh ref={a} args={[undefined, undefined, 300]} frustumCulled={false}>
         <planeGeometry />
-        <meshStandardMaterial color="#ffffff" emissive="#ffd9a0" emissiveIntensity={0.9} roughness={0.4} />
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
       </instancedMesh>
     </>
   );
 }
 
 function ShutteredFront({ z, w, side }: { z: number; w: number; side: 1 | -1 }) {
-  const shutter = useSurface("metal_shutter", [w - 0.8, 2.5], 2.5, { roughness: 0.9 });
+  const shutter = toon("#5a5e66");
   return (
     <group position={[side * (FRONT_X - 0.06), 0, z]} rotation={[0, (-side * Math.PI) / 2, 0]}>
       <mesh position={[0, 1.3, 0]} material={shutter}>
@@ -117,7 +112,7 @@ function ShutteredFront({ z, w, side }: { z: number; w: number; side: 1 | -1 }) 
       </mesh>
       <mesh position={[0, 2.72, 0.05]}>
         <boxGeometry args={[w - 0.6, 0.34, 0.14]} />
-        <meshStandardMaterial color="#232226" roughness={0.6} metalness={0.4} />
+        <meshToonMaterial color="#232226" />
       </mesh>
     </group>
   );
@@ -139,7 +134,7 @@ const FRONT: Partial<Record<Venue, { goods: string[]; glow: [string, string]; tr
 
 function Shopfront({ name, alarm, venue }: { name: string; alarm: boolean; venue?: Venue }) {
   const front = FRONT[venue ?? "pawn"] ?? FRONT.pawn!;
-  const trim = useMemo(() => new THREE.MeshStandardMaterial({ color: front.trim, roughness: 0.5, metalness: 0.5 }), [front]);
+  const trim = toon(front.trim);
   // the room seen through the glass
   const inside = useMemo(() => {
     const c = document.createElement("canvas");
@@ -178,65 +173,55 @@ function Shopfront({ name, alarm, venue }: { name: string; alarm: boolean; venue
       {/* interior seen through the glass */}
       <mesh position={[1.55, 1.45, 0.01]}>
         <planeGeometry args={[2.9, 1.9]} />
-        <meshStandardMaterial map={inside} emissiveMap={inside} emissive={alarm ? "#7a3040" : "#ffffff"} emissiveIntensity={alarm ? 0.35 : 0.55} />
+        <meshBasicMaterial map={inside} color={alarm ? "#c06070" : "#ffffff"} />
       </mesh>
-      <mesh position={[1.55, 1.45, 0.06]}>
+      <mesh position={[1.55, 1.45, 0.06]} material={GLASS}>
         <planeGeometry args={[2.9, 1.9]} />
-        <meshPhysicalMaterial color="#a8c4dc" transparent opacity={0.16} roughness={0.03} metalness={0.2} envMapIntensity={2.2} />
       </mesh>
       {[0.08, 3.02].map((x) => (
         <mesh key={x} position={[x, 1.45, 0.07]} material={trim}>
           <boxGeometry args={[0.07, 2, 0.07]} />
         </mesh>
       ))}
-      <Prop url="/real/shop/open_sign.glb" width={0.62} position={[2.3, 1.75, 0.09]} emissive={alarm ? 0.3 : 5} />
-      <Prop url="/real/shop/shop_door.glb" height={2.25} position={[-1.3, 0, 0.02]} />
+      <Prop url="open_sign" width={0.62} position={[2.3, 1.75, 0.09]} emissive={alarm ? 0.3 : 5} />
+      <Prop url="shop_door" height={2.25} position={[-1.3, 0, 0.02]} />
       <mesh position={[-1.3, 1.1, -0.01]}>
         <planeGeometry args={[1.0, 2.1]} />
-        <meshStandardMaterial color="#1c1610" emissive="#ffcf8f" emissiveIntensity={alarm ? 0.1 : 0.45} />
+        <meshBasicMaterial color={alarm ? "#3a2010" : "#a8784a"} />
       </mesh>
       {/* fascia with the name */}
       <mesh position={[0, 3.25, 0.08]}>
         <boxGeometry args={[6.4, 0.75, 0.16]} />
-        <meshStandardMaterial color="#0d0c10" roughness={0.6} />
+        <meshToonMaterial color="#0d0c10" />
       </mesh>
       <Sign text={name.toUpperCase()} color={front.sign} width={3.6} position={[0, 3.25, 0.18]} />
-      <Prop url={P + "security_camera.glb"} longest={0.4} position={[-2.7, 3.0, 0.3]} rotation={[0.3, 0.6, 0]} />
-      <Prop url={P + "aircon_unit.glb"} longest={0.9} position={[2.6, 4.2, 0.25]} />
-      <pointLight position={[0.8, 2.0, 1.6]} color={alarm ? "#ff2d6f" : "#ffd29a"} intensity={alarm ? 10 : 16} distance={9} />
+      <Prop url="security_camera" longest={0.4} position={[-2.7, 3.0, 0.3]} rotation={[0.3, 0.6, 0]} />
+      <Prop url="aircon_unit" longest={0.9} position={[2.6, 4.2, 0.25]} />
+      <Practical position={[0.8, 2.0, 1.6]} color={alarm ? "#ff2d6f" : "#ffd29a"} intensity={alarm ? 10 : 16} distance={9} />
     </group>
   );
 }
 
-// Crews don't hit the same street twice: each job gets its own street, seeded by the job's name, in the
-// part of town its target belongs to. Light count never changes between streets (no shader recompiles).
+// Crews don't hit the same street twice: each job gets its own street, seeded by the job's name, in its
+// chapter's own part of town (themes.ts). Sets light no lamps of their own (see Practical.tsx).
 
-const LOOK: Record<District, { walls: Surface[]; target: Surface; floors: [number, number]; lamp: string; signs: string[]; tones: string[] }> = {
-  oldtown: { walls: ["brick_red", "brick_dark", "plaster_worn", "brick_dark"], target: "brick_dark", floors: [2, 4], lamp: "#ffb46b", signs: ["LIQUOR", "24 HR", "DINER", "CHECKS CASHED", "LAUNDRY", "PAWN"], tones: ["#00e5ff", "#9d5cff", "#ff2d6f", "#ffb347"] },
-  downtown: { walls: ["facade_tiles_dark", "concrete_wall", "plaster_worn", "facade_tiles_dark"], target: "facade_tiles_dark", floors: [3, 6], lamp: "#e8f0ff", signs: ["HOTEL", "BAR", "PARKING", "OPEN LATE", "CLUB", "TAXI"], tones: ["#00e5ff", "#ffffff", "#ffc23d", "#9d5cff"] },
-  industrial: { walls: ["corrugated_iron", "concrete_wall", "corrugated_iron"], target: "concrete_wall", floors: [1, 2], lamp: "#ffa23a", signs: ["BAY 4", "NO ENTRY", "FREIGHT", "GATE 2", "CUSTOMS"], tones: ["#ffa23a", "#ff2d6f", "#e8f0ff"] },
-  parish: { walls: ["plaster_worn", "brick_red", "plaster_worn"], target: "plaster_worn", floors: [2, 3], lamp: "#ffcf8f", signs: ["BAKERY", "FLOWERS", "TAILOR", "CAFE"], tones: ["#ffcf8f", "#9d5cff", "#00e5ff"] },
-};
-
-
-function blocksFor(seed: number, d: District): Block[] {
+function blocksFor(seed: number, look: Theme["street"]): Block[] {
   const r = rng(seed);
-  const look = LOOK[d];
   const out: Block[] = [];
   const [lo, hi] = look.floors;
   for (const side of [1, -1] as const)
     for (let z = -36; z < 30; ) {
       const target = side === 1 && z <= -3.2 && z + 7 > 0;
-      const w = target ? 6.4 : (d === "industrial" ? 8 : 5) + Math.floor(r() * 3) * 1.2;
+      const w = target ? 6.4 : (look.yards ? 8 : 5) + Math.floor(r() * 3) * 1.2;
       const zz = target ? -3.2 : z;
       const floors = target ? Math.max(2, lo + 1) : lo + Math.floor(r() * (hi - lo + 1));
-      out.push({ z: zz + w / 2, w, h: FLOOR_H * floors, d: 9, surface: target ? look.target : look.walls[Math.floor(r() * look.walls.length)], side });
+      out.push({ z: zz + w / 2, w, h: FLOOR_H * floors, d: 9, surface: target ? look.walls[0] : look.walls[Math.floor(r() * look.walls.length)], side });
       z = zz + w + 0.02;
     }
   return out;
 }
 
-const CARS = ["/real/vehicles/hatchback.glb", "/real/vehicles/pickup.glb", "/real/vehicles/covered_car.glb", "/real/vehicles/saloon.glb", "/real/vehicles/saloon.glb", "/real/vehicles/van.glb"];
+const CARS = ["hatchback", "pickup", "covered_car", "saloon", "saloon", "van"];
 // the street cameras stand on the -x side, where a parked van would fill the shot
 const LOW_CARS = CARS.filter((u) => !u.includes("van"));
 const CAR_LENGTH: Record<string, number> = { pickup: 5.3, saloon: 4.7, van: 5.2 };
@@ -255,12 +240,13 @@ const SLOTS: [number, number][] = [
 ];
 
 export function StreetSet({ name, alarm, venue }: { name: string; alarm: boolean; venue?: Venue }) {
-  const road = useSurface("asphalt_road", [8, 90], 4, { roughness: 0.62, envMapIntensity: 1.4 });
-  const pave = useSurface("pavement_concrete", [3, 90], 2.5);
-  const district = districtOf(venue);
-  const look = LOOK[district];
+  const theme = useTheme();
+  const look = theme.street;
+  const road = toon(look.road);
+  const pave = toon(look.pave);
+  const yards = !!look.yards;
   const seed = seedOf(name);
-  const blocks = useMemo(() => blocksFor(seed, district), [seed, district]);
+  const blocks = useMemo(() => blocksFor(seed, look), [seed, look]);
   // windows are collected per street, so a new street starts from empty lists
   const { lit, dark, frame } = useMemo(() => ({ lit: [] as THREE.Matrix4[], dark: [] as THREE.Matrix4[], frame: [] as THREE.Matrix4[] }), [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
   const dressing = useMemo(() => {
@@ -276,10 +262,10 @@ export function StreetSet({ name, alarm, venue }: { name: string; alarm: boolean
       clutter: r(),
     };
   }, [seed, look]);
-  const paint = useMemo(() => new THREE.MeshStandardMaterial({ color: "#b9b6a8", roughness: 0.75 }), []);
+  const paint = toon("#b9b6a8");
 
   return (
-    <group>
+    <Batch version={`${seed}|${theme.place}`}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -4]} material={road} receiveShadow>
         <planeGeometry args={[8, 90]} />
       </mesh>
@@ -296,49 +282,50 @@ export function StreetSet({ name, alarm, venue }: { name: string; alarm: boolean
           </mesh>
           <mesh position={[s * (KERB_X + 0.06), 0.08, -4]}>
             <boxGeometry args={[0.16, 0.17, 90]} />
-            <meshStandardMaterial color="#77756f" roughness={0.9} />
+            <meshToonMaterial color="#77756f" />
           </mesh>
         </group>
       ))}
 
       {blocks.map((b, i) => (
         <group key={`${seed}-${i}`}>
-          <Building b={b} lit={lit} dark={dark} frame={frame} />
-          {district !== "industrial" && !(b.side === 1 && Math.abs(b.z) < 3.3) && <ShutteredFront z={b.z} w={b.w} side={b.side} />}
+          <Building b={b} lit={lit} dark={dark} frame={frame} trim={look.trim} />
+          {!yards && !(b.side === 1 && Math.abs(b.z) < 3.3) && <ShutteredFront z={b.z} w={b.w} side={b.side} />}
         </group>
       ))}
-      <Windows key={seed} lit={lit} dark={dark} frame={frame} />
+      <Windows key={seed} lit={lit} dark={dark} frame={frame} colours={look.windows} />
+      <Landmark kind={theme.landmark} />
       <Shopfront name={name} alarm={alarm} venue={venue} />
 
       {/* street furniture */}
       {[-22, -6, 12].map((z, i) => (
         <group key={z} position={[(i % 2 ? -1 : 1) * (KERB_X + 0.45), 0.15, z]}>
-          <Prop url={P + "street_light_modern.glb"} height={7.2} rotation={[0, i % 2 ? Math.PI / 2 : -Math.PI / 2, 0]} />
-          <pointLight position={[(i % 2 ? 1 : -1) * 1.6, 6.6, 0]} color={look.lamp} intensity={90} distance={20} decay={1.8} />
+          <Prop url="street_light_modern" height={7.2} rotation={[0, i % 2 ? Math.PI / 2 : -Math.PI / 2, 0]} />
+          <Practical position={[(i % 2 ? 1 : -1) * 1.6, 6.6, 0]} color={theme.lamp} intensity={90} distance={20} decay={1.8} />
         </group>
       ))}
-      <Prop url={P + "fire_hydrant.glb"} height={0.75} position={[KERB_X + 0.5, 0.15, 3.6]} />
-      <Prop url={P + "dumpster.glb"} width={1.9} position={[FRONT_X - 1.0, 0.15, -8.4]} rotation={[0, -Math.PI / 2, 0]} />
-      <Prop url={P + "trash_bag.glb"} longest={0.7} position={[FRONT_X - 0.9, 0.15, -6.6]} />
-      <Prop url={P + "trash_bag.glb"} longest={0.6} position={[FRONT_X - 1.5, 0.15, -6.9]} rotation={[0, 1, 0]} />
-      <Prop url={P + "trash_can.glb"} height={0.85} position={[KERB_X + 0.6, 0.15, -3.9]} />
-      {district !== "industrial" && <Prop url={P + "payphone.glb"} height={1.9} position={[-(KERB_X + 2.3), 0.15, 2.5 + dressing.shift]} rotation={[0, Math.PI / 2, 0]} />}
-      <Prop url={P + "utility_box.glb"} height={1.3} position={[-(FRONT_X - 0.5), 0.15, -5.2]} rotation={[0, Math.PI / 2, 0]} />
-      {district !== "industrial" && <Prop url={P + "street_bench.glb"} width={1.8} position={[-(KERB_X + 1.8), 0.15, -11 - dressing.shift]} rotation={[0, Math.PI / 2, 0]} />}
-      {district === "industrial" &&
+      <Prop url="fire_hydrant" height={0.75} position={[KERB_X + 0.5, 0.15, 3.6]} />
+      <Prop url="dumpster" width={1.9} position={[FRONT_X - 1.0, 0.15, -8.4]} rotation={[0, -Math.PI / 2, 0]} />
+      <Prop url="trash_bag" longest={0.7} position={[FRONT_X - 0.9, 0.15, -6.6]} />
+      <Prop url="trash_bag" longest={0.6} position={[FRONT_X - 1.5, 0.15, -6.9]} rotation={[0, 1, 0]} />
+      <Prop url="trash_can" height={0.85} position={[KERB_X + 0.6, 0.15, -3.9]} />
+      {!yards && <Prop url="payphone" height={1.9} position={[-(KERB_X + 2.3), 0.15, 2.5 + dressing.shift]} rotation={[0, Math.PI / 2, 0]} />}
+      <Prop url="utility_box" height={1.3} position={[-(FRONT_X - 0.5), 0.15, -5.2]} rotation={[0, Math.PI / 2, 0]} />
+      {!yards && <Prop url="street_bench" width={1.8} position={[-(KERB_X + 1.8), 0.15, -11 - dressing.shift]} rotation={[0, Math.PI / 2, 0]} />}
+      {yards &&
         [-14, -10, -6, -2, 2, 6].map((z) => (
           <group key={z} position={[-(FRONT_X - 0.6), 0.15, z]}>
-            <Prop url={P + "chainlink_fence_panel.glb"} width={4} rotation={[0, Math.PI / 2, 0]} />
+            <Prop url="chainlink_fence_panel" width={4} rotation={[0, Math.PI / 2, 0]} />
           </group>
         ))}
-      <Prop url={P + "manhole_cover.glb"} longest={0.8} position={[-1.6, 0.005, -4.5]} />
-      <Prop url={P + "traffic_cone.glb"} height={0.7} position={[KERB_X - 0.5, 0, 6.5]} />
-      <Prop url={P + "concrete_barrier.glb"} width={2} position={[-(KERB_X + 1.2), 0.15, 9]} rotation={[0, 0.2, 0]} />
+      <Prop url="manhole_cover" longest={0.8} position={[-1.6, 0.005, -4.5]} />
+      <Prop url="traffic_cone" height={0.7} position={[KERB_X - 0.5, 0, 6.5]} />
+      <Prop url="concrete_barrier" width={2} position={[-(KERB_X + 1.2), 0.15, 9]} rotation={[0, 0.2, 0]} />
       {dressing.cars.map((c, i) => (
         <Prop
           key={`${seed}-${i}`}
           url={c.url}
-          depth={CAR_LENGTH[c.url.split("/").pop()!.replace(".glb", "")] ?? 4.2}
+          depth={CAR_LENGTH[c.url] ?? 4.2}
           position={[c.x, 0, c.z]}
           rotation={[0, c.flip ? Math.PI : 0, 0]}
           {...(/saloon|van/.test(c.url) ? { paint: c.paint } : { tint: c.tint })}
@@ -346,8 +333,8 @@ export function StreetSet({ name, alarm, venue }: { name: string; alarm: boolean
       ))}
       <Sign text={dressing.signs[0]} color={dressing.tones[0]} width={2.2} position={[-(FRONT_X - 0.1), 3.4, dressing.signZ[0]]} rotation={[0, Math.PI / 2, 0]} />
       <Sign text={dressing.signs[1]} color={dressing.tones[1]} width={1.8} position={[FRONT_X - 0.1, 3.4, dressing.signZ[1]]} rotation={[0, -Math.PI / 2, 0]} />
-      <pointLight position={[-(FRONT_X - 1.5), 3.2, dressing.signZ[0]]} color={dressing.tones[0]} intensity={18} distance={10} />
-      <pointLight position={[FRONT_X - 1.5, 3.2, dressing.signZ[1]]} color={dressing.tones[1]} intensity={18} distance={10} />
-    </group>
+      <Practical position={[-(FRONT_X - 1.5), 3.2, dressing.signZ[0]]} color={dressing.tones[0]} intensity={18} distance={10} />
+      <Practical position={[FRONT_X - 1.5, 3.2, dressing.signZ[1]]} color={dressing.tones[1]} intensity={18} distance={10} />
+    </Batch>
   );
 }

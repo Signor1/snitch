@@ -1,10 +1,20 @@
 import { useEffect } from "react";
+import { Crawl, type CrawlPart } from "../components/Crawl";
+import { W } from "../game/words";
+import { HOW_TO_PLAY } from "../story/crawl";
 
-const LINES = [
-  ["Send a team", "Pick who goes on each job. A clean job brings cash back. Police mean heat."],
-  ["Work out who's talking", "Police usually mean the snitch was on that team. Tail people, or use the wiretap, to learn more."],
-  ["Accuse, or don't", "Right: the snitch is out and your bag doubles. Wrong: a loyal friend leaves and the heat rises."],
-  ["Get out in time", "Walk away whenever you like and keep the bag. Three heat and you lose it all."],
+const PARTS: CrawlPart[] = [
+  { heading: "The story", body: "Ten years ago someone in your crew sold out your partner, Ash. Now you're back in Port Solace with a new crew. One of them is feeding the police again.", tone: "violet" },
+  ...HOW_TO_PLAY,
+  {
+    heading: "Why nobody can cheat",
+    body: "Played on-chain, the snitch is picked inside an encrypted smart contract (Zama FHEVM on Sepolia). The game itself never knows who it is.",
+    lock: "🔒 Who the snitch is: nobody, not even us, until you cash out. Then everyone, with a proof.",
+  },
+  { heading: "What only you see", body: `Your ${W.bag.toLowerCase()}, your ${W.heat} level, every job result, every ${W.tail}, ${W.rumour} and ${W.wiretap}.`, lock: "🔒 Encrypted to your key. Nobody else can read them." },
+  { heading: "Playing with friends", body: "In a room, each friend plays a seat from their own phone.", lock: "🔒 Each friend sees only their own role. Their choice to talk or stay quiet is sealed: even the contract only keeps whether the snitch talked." },
+  { heading: "Paying in the shop", body: "The Boss Pass is paid with a confidential dollar.", lock: "🔒 The shop learns only 'paid in full: yes or no', never your balance." },
+  { heading: "Practice", body: "Practice and the prologue run in your browser, with the same rules. Nothing goes on-chain." },
 ];
 
 export function HowTo({ onBack }: { onBack(): void }) {
@@ -14,21 +24,12 @@ export function HowTo({ onBack }: { onBack(): void }) {
     return () => window.removeEventListener("keydown", k);
   }, [onBack]);
   return (
-    <div className="panel mt-8 max-w-xl rounded-3xl p-6">
-      <h2 className="display-soft text-2xl text-mist">How to play</h2>
-      <ol className="mt-4 space-y-3">
-        {LINES.map(([t, b], i) => (
-          <li key={t} className="flex gap-3 text-sm">
-            <span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan text-xs text-ink">{i + 1}</span>
-            <span>
-              <span className="font-semibold text-mist">{t}.</span> <span className="text-mist-dim">{b}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <button onClick={onBack} className="mt-5 h-10 rounded-full border border-line px-5 text-sm text-mist hover:border-violet">
-        Back
-      </button>
+    <div className="mt-6">
+      <Crawl eyebrow="SNITCH" title="How to play" parts={PARTS}>
+        <button autoFocus onClick={onBack} className="h-12 w-full rounded-full bg-cyan text-base font-semibold text-ink">
+          Got it
+        </button>
+      </Crawl>
     </div>
   );
 }

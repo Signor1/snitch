@@ -182,4 +182,4 @@ cp abi/*.json ../app/src/chain/abi/
 
 ## Credits
 
-Characters from MakeHuman/MPFB with Quaternius animations, props and textures from Poly Haven, vehicles from Gazebo/Open Robotics, all CC0. Music and sound are generated in the browser. Full list in `CREDITS.md`.
+Characters and animations from Quaternius (CC0), simplified and compressed for the web (about 650 KB in all). The city, rooms and vehicles are low-poly shapes built in code, so there are no textures to download. Music and sound are generated in the browser. Full list in `CREDITS.md`.

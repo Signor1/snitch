@@ -1,35 +1,30 @@
-import { useTexture } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { toon } from "./kit";
+
+// Surfaces used to be scanned texture sets. The low-poly world paints them flat: one toon colour each.
 
 export type Surface = "asphalt_road" | "pavement_concrete" | "brick_red" | "brick_dark" | "concrete_wall" | "plaster_worn" | "facade_tiles_dark" | "metal_shutter" | "corrugated_iron" | "floor_tiles_checker" | "wood_floor_worn";
 
-/** `metres` is the real size of one tile of the scan; pass the face size and it tiles itself. */
-export function useSurface(name: Surface, size: [number, number], metres = 2, opts: { roughness?: number; color?: string; envMapIntensity?: number; /** Keep the scan's relief, not its colour. */ painted?: boolean; /** Strength of the surface relief, 1 = as scanned. */ relief?: number } = {}) {
-  const [color, normal, arm] = useTexture([`/real/textures/${name}_color.webp`, `/real/textures/${name}_normal.webp`, `/real/textures/${name}_arm.webp`]);
+const BASE: Record<Surface, string> = {
+  asphalt_road: "#2a2b31",
+  pavement_concrete: "#5e5f66",
+  brick_red: "#8a3f30",
+  brick_dark: "#4a3a36",
+  concrete_wall: "#7a7872",
+  plaster_worn: "#a89a86",
+  facade_tiles_dark: "#3a3e48",
+  metal_shutter: "#6a6e74",
+  corrugated_iron: "#5a6470",
+  floor_tiles_checker: "#8a8a86",
+  wood_floor_worn: "#6a4a30",
+};
+
+/** Flat material for a surface. `color` tints it, as the scanned version did. Size arguments are ignored. */
+export function useSurface(name: Surface, _size?: [number, number], _metres?: number, opts: { color?: string; painted?: boolean; roughness?: number; envMapIntensity?: number; relief?: number } = {}) {
   return useMemo(() => {
-    const prep = (t: THREE.Texture, srgb: boolean) => {
-      const c = t.clone();
-      c.wrapS = c.wrapT = THREE.RepeatWrapping;
-      c.repeat.set(size[0] / metres, size[1] / metres);
-      c.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      c.anisotropy = 8;
-      c.needsUpdate = true;
-      return c;
-    };
-    const a = prep(arm, false);
-    return new THREE.MeshStandardMaterial({
-      map: opts.painted ? null : prep(color, true),
-      normalMap: prep(normal, false),
-      normalScale: new THREE.Vector2(opts.relief ?? 1, opts.relief ?? 1),
-      aoMap: a,
-      roughnessMap: a,
-      metalnessMap: a,
-      roughness: opts.roughness ?? 1,
-      metalness: 1,
-      color: opts.color ?? "#ffffff",
-      envMapIntensity: opts.envMapIntensity ?? 1,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [color, normal, arm, size[0], size[1], metres, opts.roughness, opts.color, opts.envMapIntensity, opts.painted, opts.relief]);
+    const c = new THREE.Color(BASE[name]);
+    if (opts.color) c.multiply(new THREE.Color(opts.color)).multiplyScalar(1.5);
+    return toon(`#${c.getHexString()}`);
+  }, [name, opts.color]);
 }

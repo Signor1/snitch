@@ -66,7 +66,7 @@ export const SCENES: Record<string, Scene> = {
     { t: "say", who: "ash", text: "Container eleven. Two hundred grand in watches, and one night guard who owes Juno a favour." },
     { t: "say", who: "juno", text: "He owes me more than a favour." },
     { t: "narr", text: "Ash pulls you aside, out of earshot." },
-    { t: "say", who: "ash", text: "I've got a bad feeling, {boss}. If someone's talking, tonight's the night to find out. Use your tail." },
+    { t: "say", who: "ash", text: "I've got a bad feeling, {boss}. If someone's talking, tonight's the night to find out. Have someone followed." },
     {
       t: "choice",
       prompt: "Ash is waiting for an answer.",
@@ -162,7 +162,7 @@ export const SCENES: Record<string, Scene> = {
     { t: "say", who: "juno", text: "Hello, {boss}. Ten years and you still sit with your back to the wall." },
     { t: "narr", text: "Juno. The fence. The last person who saw Ash alive." },
     { t: "say", who: "juno", text: "I saw his car outside the old harbour last week. I thought you should know. I want in." },
-    { t: "say", who: "pixel", text: "I got us something too. A wiretap. Pick two phones, and it tells us for sure if the snitch is on either." },
+    { t: "say", who: "pixel", text: "I got us something too. A phone tap. Pick two phones, and it tells us for sure if the snitch is on either." },
     { t: "text", who: "echo", text: "A new face at the table. How exciting." },
   ]),
   c2_after1: S("c2_after1", "hideout", "hideout", [

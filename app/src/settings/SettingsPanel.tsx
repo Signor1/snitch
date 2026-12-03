@@ -30,7 +30,7 @@ type Tab = "Audio" | "Graphics" | "Gameplay" | "Accessibility";
 const TABS: { id: Tab; about: string }[] = [
   { id: "Audio", about: "Music follows the scene: the hideout, the job, the police. It is made live in your browser." },
   { id: "Graphics", about: "High looks best. Pick Medium or Low on older laptops and phones." },
-  { id: "Gameplay", about: "Difficulty changes how many tails you get, how often they are wrong, and how much bad luck there is." },
+  { id: "Gameplay", about: "Difficulty changes how many follows you get, how often they are wrong, and how much bad luck there is." },
   { id: "Accessibility", about: "Make the game calmer to watch and easier to read." },
 ];
 

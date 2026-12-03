@@ -207,8 +207,8 @@ function plain(e: Error) {
   const m = e.message ?? "";
   const name = revertName(e);
   if (name === "ChapterLocked") return "On Sepolia, a chapter opens once you've won a star on the one before it there. Play the earlier chapter on-chain first, or practise this one.";
-  if (name === "Blackout") return "Phones are off before this job: no tails or wiretap until it's done.";
-  if (name === "NoFavorsLeft") return "No favours left to call in this run.";
+  if (name === "Blackout") return "Phones are off before this job: no follows or phone tap until it's done.";
+  if (name === "NoFavorsLeft") return "No follows left in this run.";
   if (name === "WrongStage") return "This run has already ended on-chain. Start it again.";
   if (/user rejected|denied/i.test(m)) return "You cancelled it in your wallet. Try again when you're ready.";
   if (/insufficient funds/i.test(m)) return "Not enough test ETH for gas. The gas tank tops game wallets up; your own wallet needs Sepolia ETH.";
@@ -236,7 +236,7 @@ export const useSnitch = create<State>((set, get) => {
         const job = s.chapter.jobs[s.job];
         if (job && pool.length > job.roles.length) {
           const who = pool[Math.floor(Math.random() * pool.length)];
-          set({ benched: [...s.benched, who], note: { tone: "bad", title: `${s.crew[who].name} won't work tonight.`, body: `Loyalty is down to ${s.loyalty}. Wrong accusations and police nights cost you their trust.` } });
+          set({ benched: [...s.benched, who], note: { tone: "bad", title: `${s.crew[who].name} won't work tonight.`, body: `Loyalty is down to ${s.loyalty}. Wrong call-outs and police nights cost you their trust.` } });
         }
       }
     }
@@ -361,7 +361,7 @@ export const useSnitch = create<State>((set, get) => {
             const t = await m.shared(w, roomId);
             if (my !== run) return;
             engine = m.createRoomTable(w, roomId, waitOn, { bag: t.bag, difficulty: r.difficulty });
-            set({ mode: MODES[r.difficulty as Difficulty], job: r.job, favors: r.favors, wiretapUsed: r.wiretapUsed, out: bits(r.out), bag: t.bag, heat: t.heat, sealed: true, busy: null, note: { tone: "info", title: "Back at the table.", body: `The room is still on Sepolia: job ${Math.min(r.job + 1, chapter.jobs.length)} of ${chapter.jobs.length}, ${"$" + t.bag.toLocaleString("en-US")} in the bag.` } });
+            set({ mode: MODES[r.difficulty as Difficulty], job: r.job, favors: r.favors, wiretapUsed: r.wiretapUsed, out: bits(r.out), bag: t.bag, heat: t.heat, sealed: true, busy: null, note: { tone: "info", title: "Back at the table.", body: `The room is still on Sepolia: job ${Math.min(r.job + 1, chapter.jobs.length)} of ${chapter.jobs.length}, ${"$" + t.bag.toLocaleString("en-US")} of loot so far.` } });
             if (r.stage === m.ROOM.Ended || r.job >= chapter.jobs.length || t.heat >= HEAT_MAX) {
               set({ status: "scout" });
               return void get().walk();
@@ -416,7 +416,7 @@ export const useSnitch = create<State>((set, get) => {
           phase: undefined,
           resumable: undefined,
           ...(mine && { log: mine.log, loyalty: mine.loyalty, voted: mine.voted, caught: mine.caught, memo: mine.memo, benched: mine.job === open.job ? mine.benched : [] }),
-          note: { tone: "info", title: "Back at the table.", body: `Job ${Math.min(open.job + 1, s.chapter.jobs.length)} of ${s.chapter.jobs.length}, ${"$" + bag.toLocaleString("en-US")} in the bag. Everything you did is still on-chain.` },
+          note: { tone: "info", title: "Back at the table.", body: `Job ${Math.min(open.job + 1, s.chapter.jobs.length)} of ${s.chapter.jobs.length}, ${"$" + bag.toLocaleString("en-US")} of loot so far. Everything you did is still on-chain.` },
         });
         if (open.stage === 2 || open.job >= s.chapter.jobs.length || heat >= HEAT_MAX) {
           set({ status: "scout" });
@@ -558,7 +558,7 @@ export const useSnitch = create<State>((set, get) => {
         r = await engine.walkAway((phase) => my === run && set({ phase }));
       } catch (e) {
         // The run is still on-chain; walking away again resumes it.
-        if (my === run) set({ busy: null, phase: undefined, note: { tone: "bad", title: "The reveal didn't come through.", body: plain(e as Error) + " Press Walk away again to finish." } });
+        if (my === run) set({ busy: null, phase: undefined, note: { tone: "bad", title: "The reveal didn't come through.", body: plain(e as Error) + " Press Cash out again to finish." } });
         return;
       }
       if (my !== run) return;

@@ -1,23 +1,19 @@
 import { motion } from "motion/react";
+import { useMemo } from "react";
+import { Crawl } from "../components/Crawl";
 import { Button, Ritual } from "../components/ui";
-import { MODES } from "../game/data";
 import { useSnitch } from "../game/store";
 import { useChain } from "../chain/store";
-
-const STEPS = [
-  ["Scout", "One move before each job: case it, buy the plans, or pay off a cop."],
-  ["Plan", "Fill every seat. The right skill in the right seat pays more."],
-  ["The job", "Make the calls when the radio crackles, and do the hands-on work yourself."],
-  ["Get out", "If the police were waiting, pick the way out, or lose someone for a night."],
-  ["Find the snitch", "Police on a job point at that team. Tails and rumours tell you more. Accuse right: the bag doubles. Three heat: you lose it all."],
-];
+import { roomHost } from "../rooms/store";
+import { briefParts, markHowTo, sawHowTo } from "../story/crawl";
+import { DIFFICULTY_PLAIN } from "../game/words";
 
 export function Brief() {
   const chapter = useSnitch((s) => s.chapter)!;
   const sealed = useSnitch((s) => s.sealed);
   const phase = useSnitch((s) => s.phase);
   const begin = useSnitch((s) => s.begin);
-  const difficulty = useSnitch((s) => s.difficulty);
+
   const error = useSnitch((s) => s.error);
   const onChain = useSnitch((s) => s.onChain);
   const start = useSnitch((s) => s.start);
@@ -25,30 +21,21 @@ export function Brief() {
   const busy = useSnitch((s) => s.busy);
   const pickUp = useSnitch((s) => s.pickUp);
   const startOver = useSnitch((s) => s.startOver);
+  const favors = useSnitch((s) => s.favors);
+  const mode = useSnitch((s) => s.mode);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const full = useMemo(() => !!chapter.prologue || !sawHowTo(), [chapter.id]);
+  const parts = useMemo(() => briefParts(chapter, mode, { onChain, room: roomHost.active(), fullHowTo: full, favors }), [chapter, mode, onChain, full, favors]);
   return (
-    <motion.div className="overlay pointer-events-auto z-30 bg-ink/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="panel w-full max-w-lg rounded-3xl p-6 sm:p-8" initial={{ y: 24, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 240, damping: 24 }}>
-        <p className="eyebrow text-violet">
-          {chapter.prologue ? "Prologue" : `Chapter ${chapter.id}`} · {MODES[difficulty].name} · {chapter.jobs.length} jobs · {onChain ? "on Sepolia" : "practice"}
-        </p>
-        <h2 className="display neon-violet mt-2 text-4xl text-mist sm:text-5xl">{chapter.name}</h2>
-        <p className="mt-2 text-mist-dim">{chapter.tagline}</p>
-
-        {chapter.twist && <p className="mt-4 rounded-xl border border-cyan/40 bg-cyan/5 px-3.5 py-2.5 text-sm text-mist">{chapter.twist}</p>}
-
-        <p className="eyebrow mt-5 text-mist-faint">Every job</p>
-        <ol className="mt-2 space-y-2">
-          {STEPS.map(([t, b], i) => (
-            <li key={t} className="flex gap-3 text-sm">
-              <span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cyan text-xs text-ink">{i + 1}</span>
-              <span>
-                <span className="font-semibold text-mist">{t}.</span> <span className="text-mist-dim">{b}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-
-        <div className="mt-6 flex min-h-14 items-center justify-center">
+    <motion.div className="overlay pointer-events-auto z-30 bg-ink/60 backdrop-blur-sm max-sm:items-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="w-full max-w-xl" initial={{ y: 24, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 240, damping: 24 }}>
+        <Crawl
+          eyebrow={`${chapter.prologue ? "Prologue" : `Chapter ${chapter.id}`} · ${mode.name} (${DIFFICULTY_PLAIN[mode.id]}) · ${chapter.jobs.length} jobs · ${onChain ? "on-chain" : "practice"}`}
+          title={chapter.name}
+          parts={parts}
+          onEnd={markHowTo}
+        >
+        <div className="flex min-h-14 items-center justify-center">
           {error ? (
             <div className="w-full text-center">
               <p className="text-sm text-heat">{error}</p>
@@ -79,12 +66,13 @@ export function Brief() {
             </div>
           ) : sealed ? (
             <Button kind="cyan" size="lg" className="w-full" autoFocus onClick={begin}>
-              First job
+              Start the first job
             </Button>
           ) : (
-            <Ritual phase={phase ?? "sending"} label={onChain && busy === "start" && !phase ? "Looking for your run on Sepolia." : open ? "Back to the table. Reading your bag and heat, for your eyes only." : onChain ? "Sealing the crew on Sepolia. The snitch is drawn on-chain, encrypted. Nobody can see who." : "Someone at the table is being turned. Nobody can see who."} />
+            <Ritual phase={phase ?? "sending"} label={onChain && busy === "start" && !phase ? "Looking for your run on Sepolia." : open ? "Back to the table. Unlocking your loot and Wanted level, for your eyes only." : onChain ? "Sealing the crew on Sepolia. The snitch is picked on-chain, encrypted. Nobody can see who." : "Practice table: picking the snitch in your browser. Nobody can see who."} />
           )}
         </div>
+        </Crawl>
       </motion.div>
     </motion.div>
   );

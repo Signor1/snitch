@@ -157,8 +157,8 @@ async function tail({ get, set, engine, alive, on }: Ctx) {
     log: [...st.log, { kind: "tail", member: m, seen: r.seen, t: st.job }],
     cue: { name: r.seen ? "seen" : "quiet", at: now(), member: m },
     note: r.seen
-      ? { tone: "bad", title: `${name} met someone with a badge.`, body: "That's what your tail says. Tails are usually right, not always." }
-      : { tone: "good", title: `${name} went straight home.`, body: "Nothing odd, says your tail. Tails are usually right, not always." },
+      ? { tone: "bad", title: `${name} met someone with a badge.`, body: "That's what your follow found. Follows are usually right, not always. Only you know this." }
+      : { tone: "good", title: `${name} went straight home.`, body: "Nothing odd, says your follow. Follows are usually right, not always. Only you know this." },
   }));
 }
 
@@ -180,8 +180,8 @@ async function wiretap({ get, set, engine, alive, on }: Ctx) {
     log: [...st.log, { kind: "wiretap", pair: [a, b], hit: r.hit, t: st.job }],
     cue: { name: r.hit ? "seen" : "quiet", at: now() },
     note: r.hit
-      ? { tone: "bad", title: "The wire picked up a cop's voice.", body: `The snitch is ${na} or ${nb}. The wiretap never lies.` }
-      : { tone: "good", title: "The line was clean.", body: `Neither ${na} nor ${nb} is the snitch. The wiretap never lies.` },
+      ? { tone: "bad", title: "The wire picked up a cop's voice.", body: `The snitch is ${na} or ${nb}. The phone tap never lies.` }
+      : { tone: "good", title: "The line was clean.", body: `Neither ${na} nor ${nb} is the snitch. The phone tap never lies.` },
   }));
 }
 
@@ -209,8 +209,8 @@ async function accuse({ get, set, engine, alive, on }: Ctx) {
     log: [...st.log, { kind: "accuse", member: m, right: r.right, t: st.job }],
     cue: { name: r.right ? "right" : "wrong", at: now(), member: m },
     note: r.right
-      ? { tone: "good", title: `It was ${name}.`, body: "The snitch is out and your bag just doubled. Only bad luck can hurt you now." }
-      : { tone: "bad", title: `${name} was loyal.`, body: `They walked out. The noise cost you: heat ${r.heat} of ${HEAT_MAX}. The snitch is still at the table.` },
+      ? { tone: "good", title: `It was ${name}.`, body: "The snitch is out and your loot just doubled. Only bad luck can hurt you now." }
+      : { tone: "bad", title: `${name} was loyal.`, body: `They walked out. The noise cost you: Wanted ${r.heat} of ${HEAT_MAX}. The snitch is still at the table.` },
   }));
   if (r.heat >= HEAT_MAX) await get().walk();
 }

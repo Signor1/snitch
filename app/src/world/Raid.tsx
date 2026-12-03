@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useSnitch, type Cut } from "../game/store";
 import { Prop } from "./Prop";
+import { Practical } from "./Practical";
 
 // Street-side pieces of a police raid. Positions are in the street set's space (the van parks at x 2.7,
 // z -2.6; the shop door is at x 6.6, z 1.3).
@@ -21,7 +22,7 @@ function raidTime(cut?: Cut) {
 /** Two light towers that slam on one after the other. */
 export function Floodlights({ active }: { active: boolean }) {
   const lamps = useRef<(THREE.SpotLight | null)[]>([]);
-  const glass = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const glass = useRef<(THREE.MeshToonMaterial | null)[]>([]);
   useFrame(() => {
     const t = active ? raidTime(useSnitch.getState().cut) : -1;
     lamps.current.forEach((l, i) => {
@@ -42,14 +43,14 @@ export function Floodlights({ active }: { active: boolean }) {
         <group key={i} position={[x, 0, z]} visible={active}>
           <mesh position={[0, 3, 0]} castShadow>
             <cylinderGeometry args={[0.07, 0.1, 6, 8]} />
-            <meshStandardMaterial color="#2a2c30" metalness={0.7} roughness={0.5} />
+            <meshToonMaterial color="#2a2c30" />
           </mesh>
           <mesh position={[0.15, 6.05, 0]}>
             <boxGeometry args={[0.5, 0.45, 0.9]} />
-            <meshStandardMaterial ref={(m) => void (glass.current[i] = m)} color="#e8eef8" emissive="#ffffff" emissiveIntensity={0} toneMapped={false} />
+            <meshToonMaterial ref={(m) => void (glass.current[i] = m)} color="#e8eef8" emissive="#ffffff" emissiveIntensity={0} toneMapped={false} />
           </mesh>
-          <spotLight
-            ref={(l) => void (lamps.current[i] = l)}
+          <Practical
+            ref={(l: THREE.SpotLight | null) => void (lamps.current[i] = l)}
             position={[0.3, 6, 0]}
             target-position={[6.6 - x, 0.5, 1.3 - z]}
             angle={0.42}
@@ -70,7 +71,7 @@ export function Helicopter({ active }: { active: boolean }) {
   const rotor = useRef<THREE.Mesh>(null);
   const beam = useRef<THREE.Mesh>(null);
   const spot = useRef<THREE.SpotLight>(null);
-  const blink = useRef<THREE.MeshStandardMaterial>(null);
+  const blink = useRef<THREE.MeshToonMaterial>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
   const aim = useMemo(() => new THREE.Vector3(), []);
   useFrame((st, dt) => {
@@ -108,21 +109,21 @@ export function Helicopter({ active }: { active: boolean }) {
       <group ref={g} visible={false}>
         <mesh>
           <boxGeometry args={[1.0, 0.9, 2.6]} />
-          <meshStandardMaterial color="#14171c" metalness={0.5} roughness={0.5} />
+          <meshToonMaterial color="#14171c" />
         </mesh>
         <mesh position={[0, 0.15, -2.2]}>
           <boxGeometry args={[0.18, 0.2, 2.4]} />
-          <meshStandardMaterial color="#14171c" />
+          <meshToonMaterial color="#14171c" />
         </mesh>
         <mesh ref={rotor} position={[0, 0.62, 0]}>
           <boxGeometry args={[6.2, 0.04, 0.22]} />
-          <meshStandardMaterial color="#0a0b0d" />
+          <meshToonMaterial color="#0a0b0d" />
         </mesh>
         <mesh position={[0, -0.5, 0.4]}>
           <sphereGeometry args={[0.07, 8, 8]} />
-          <meshStandardMaterial ref={blink} color="#ff1a2e" emissive="#ff1a2e" emissiveIntensity={8} toneMapped={false} />
+          <meshToonMaterial ref={blink} color="#ff1a2e" emissive="#ff1a2e" emissiveIntensity={8} toneMapped={false} />
         </mesh>
-        <spotLight ref={spot} position={[0, -0.5, 0.8]} angle={0.16} penumbra={0.4} intensity={0} distance={60} color="#e8f0ff" />
+        <Practical ref={spot} position={[0, -0.5, 0.8]} angle={0.16} penumbra={0.4} intensity={0} distance={60} color="#e8f0ff" />
       </group>
       {/* the visible shaft of light, in world space between the helicopter and the ground */}
       <mesh ref={beam} visible={false}>
@@ -153,18 +154,18 @@ export function Roadblock({ active }: { active: boolean }) {
       {[8.5, -13.5].map((z, i) => (
         <group key={z} ref={(e) => void (ends.current[i] = e)} visible={false} position={[0, 0, z]}>
           {[-2.6, 0, 2.6, 5.2].map((x) => (
-            <Prop key={x} url="/real/props/concrete_barrier.glb" width={2.4} position={[x, 0, 0]} />
+            <Prop key={x} url="concrete_barrier" width={2.4} position={[x, 0, 0]} />
           ))}
           {[-1.3, 1.3, 3.9].map((x) => (
-            <Prop key={x} url="/real/props/traffic_cone.glb" height={0.55} position={[x, 0, i ? 1.1 : -1.1]} />
+            <Prop key={x} url="traffic_cone" height={0.55} position={[x, 0, i ? 1.1 : -1.1]} />
           ))}
           {[-0.6, 3.2].map((x) => (
             <mesh key={x} position={[x, 0.05, i ? 1.8 : -1.8]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.03, 0.03, 0.3, 8]} />
-              <meshStandardMaterial color="#ff2a1a" emissive="#ff2a1a" emissiveIntensity={10} toneMapped={false} />
+              <meshToonMaterial color="#ff2a1a" emissive="#ff2a1a" emissiveIntensity={10} toneMapped={false} />
             </mesh>
           ))}
-          <pointLight ref={(f) => void (flares.current[i] = f)} position={[1.3, 0.3, i ? 1.8 : -1.8]} color="#ff3b1f" intensity={0} distance={10} />
+          <Practical ref={(f: THREE.PointLight | null) => void (flares.current[i] = f)} position={[1.3, 0.3, i ? 1.8 : -1.8]} color="#ff3b1f" intensity={0} distance={10} />
         </group>
       ))}
     </>
