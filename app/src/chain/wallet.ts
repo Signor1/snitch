@@ -2,7 +2,8 @@ import { createPublicClient, createWalletClient, custom, fallback, formatEther, 
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 
-// Game wallet: a key kept in localStorage, gas paid by the paymaster. Own wallet: pays its own gas.
+// Game wallet: a key kept in localStorage, gas paid by the paymaster. With a passkey account the key is
+// derived from the passkey (chain/passkey.ts) and localStorage only caches it. Own wallet: pays its own gas.
 export type Kind = "game" | "own";
 
 export interface Wallet {
@@ -39,6 +40,33 @@ export function gameWallet(): Wallet {
   const account = privateKeyToAccount(gameKey());
   return { kind: "game", address: account.address, wallet: createWalletClient({ account, chain: sepolia, transport: rpc() }), pub: publicClient() };
 }
+
+/** Puts a key in place: one unlocked by a passkey, or a fresh device-only one. */
+export function setGameKey(key: `0x${string}`) {
+  try {
+    localStorage.setItem(KEY, key);
+  } catch {
+    /* private mode: the key lives for this visit only */
+  }
+}
+
+/** Forgets the key on this device (signing out). A passkey account comes back with the passkey. */
+export function clearGameKey() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** Whether this device already holds a game key, without making one. */
+export const hasGameKey = () => {
+  try {
+    return /^0x[0-9a-fA-F]{64}$/.test(localStorage.getItem(KEY) ?? "");
+  } catch {
+    return false;
+  }
+};
 
 export const exportGameKey = () => {
   try {

@@ -49,6 +49,9 @@ interface RoomState {
 let net: Net | null = null;
 /** Host only: job -> seat -> talk. */
 const words = new Map<number, Map<number, boolean>>();
+/** Host only, practice: what each player was told, so a phone that drops and reconnects can be told again. */
+const roles = new Map<string, boolean>();
+let lastAsk: Extract<Msg, { k: "ask" }> | null = null;
 const waiters = new Set<() => void>();
 
 export const useRoom = create<RoomState>((set, get) => {
@@ -58,7 +61,14 @@ export const useRoom = create<RoomState>((set, get) => {
   };
   const onHost = (m: Msg) => {
     const s = get();
-    if (m.k === "hello") lobby();
+    if (m.k === "hello") {
+      lobby();
+      // a player whose phone dropped mid-game: their role, and the question still open for them
+      const role = roles.get(m.from);
+      if (s.started && role !== undefined) net?.send({ k: "role", from: me, to: m.from, snitch: role });
+      const seat = s.seats.findIndex((x) => x?.id === m.from);
+      if (lastAsk && lastAsk.until > Date.now() && lastAsk.seats.includes(seat)) net?.send(lastAsk);
+    }
     else if (m.k === "take" && !s.started) {
       if (s.seats[m.seat] || m.seat >= s.seats.length) return lobby();
       const seats = s.seats.map((x) => (x?.id === m.from ? null : x));
@@ -111,7 +121,9 @@ export const useRoom = create<RoomState>((set, get) => {
       const c = CHAPTERS.find((x) => x.id === chapter)!;
       stopWatch();
       set({ chain: false, code, host: true, hostName: name, chapter, difficulty, seats: Array(c.cast.length).fill(null), started: false, mySeat: undefined, snitch: undefined, ask: undefined, feed: [], end: undefined });
-      net = connect(code, (m) => m.from !== me && onHost(m));
+      roles.clear();
+      lastAsk = null;
+      net = connect(code, (m) => m.from !== me && onHost(m), { reopened: lobby });
       lobby();
     },
 
@@ -146,8 +158,9 @@ export const useRoom = create<RoomState>((set, get) => {
       net?.close();
       stopWatch();
       set({ chain: false, code, host: false, hostName: "", seats: [], started: false, mySeat: undefined, snitch: undefined, ask: undefined, feed: [], end: undefined });
-      net = connect(code, (m) => m.from !== me && onGuest(m));
-      net.send({ k: "hello", from: me, name });
+      const hello = () => net?.send({ k: "hello", from: me, name });
+      net = connect(code, (m) => m.from !== me && onGuest(m), { reopened: hello });
+      hello();
     },
 
     take(seat) {
@@ -337,12 +350,17 @@ export const roomHost = {
   begin(snitch: number) {
     const s = useRoom.getState();
     useRoom.setState({ started: true });
-    s.seats.forEach((seat, i) => seat && net?.send({ k: "role", from: me, to: seat.id, snitch: i === snitch }));
+    s.seats.forEach((seat, i) => {
+      if (!seat) return;
+      roles.set(seat.id, i === snitch);
+      net?.send({ k: "role", from: me, to: seat.id, snitch: i === snitch });
+    });
     net?.send({ k: "lobby", from: me, host: me, hostName: s.hostName, chapter: s.chapter, difficulty: s.difficulty, seats: s.seats, started: true });
   },
   async words(job: number, name: string, seats: number[], ms = 45000): Promise<Map<number, boolean>> {
     const until = Date.now() + ms;
-    net?.send({ k: "ask", from: me, job, name, seats, until });
+    lastAsk = { k: "ask", from: me, job, name, seats, until };
+    net?.send(lastAsk);
     const got = () => words.get(job) ?? new Map<number, boolean>();
     await new Promise<void>((resolve) => {
       const check = () => {

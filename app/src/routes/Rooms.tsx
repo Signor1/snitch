@@ -9,7 +9,7 @@ import { audio } from "../fx/audio";
 import { CHAPTERS, MODES, type Difficulty } from "../game/data";
 import { useSnitch } from "../game/store";
 import { useSceneAudio } from "../hooks/useSceneAudio";
-import { newRoomCode } from "../rooms/net";
+import { newRoomCode, relayed } from "../rooms/net";
 import { useRoom } from "../rooms/store";
 import { useProfile } from "../settings/store";
 
@@ -21,7 +21,8 @@ export default function Rooms() {
   const hostChainRoom = useRoom((s) => s.hostChainRoom);
   const working = useRoom((s) => s.working);
   const error = useRoom((s) => s.error);
-  // Practice rooms only sync between tabs of this browser; chain rooms work across devices.
+  // Practice rooms reach other phones through the relay when it's configured (rooms/net.ts); otherwise only
+  // other tabs of this browser. Chain rooms always work across devices.
   const [where, setWhere] = useState<"chain" | "practice">(sponsorshipReady() ? "chain" : "practice");
   const [chapter, setChapter] = useState(1);
   const [difficulty, setDifficulty] = useState(1);
@@ -80,7 +81,7 @@ export default function Rooms() {
               {(
                 [
                   ["chain", "On Sepolia", "Friends join from their own phones. Roles and words are encrypted on-chain. No gas, no setup."],
-                  ["practice", "Practice room", "Tabs of this browser. Try it alone, or with a friend at your desk."],
+                  ["practice", "Practice room", relayed ? "Friends join from their own phones. Fast and free, but the roles live in your browser, not encrypted." : "Tabs of this browser. Try it alone, or with a friend at your desk."],
                 ] as const
               ).map(([id, t, b]) => (
                 <button key={id} onClick={() => (setWhere(id), id === "chain" && !ON_CHAIN.includes(chapter) && setChapter(1))} className={clsx("rounded-xl border px-3 py-2.5 text-left", where === id ? "border-cyan bg-cyan/10" : "border-line bg-ink/50 hover:border-violet")}>

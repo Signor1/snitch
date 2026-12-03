@@ -74,15 +74,24 @@ Scores are written by `settle`, which checks Zama's decryption proof against the
 
 ## Accounts and gas
 
-Players don't need a wallet, ETH or a seed phrase.
+Players don't need a wallet, ETH, a password or a seed phrase.
 
-1. **Account.** On first play the browser generates a private key and keeps it in local storage. It can be exported from the on-chain panel in the city screen.
+1. **Account.** The account is a passkey (Face ID, fingerprint or screen lock). The WebAuthn PRF extension returns the same secret every time the same passkey is used, and the wallet key is derived from it, so the same wallet comes back on every device the passkey syncs to (Apple, Google, a password manager). The key is cached in local storage; losing it loses nothing. Browsers without passkey PRF fall back to a key kept on the device, which can be exported or later protected with a passkey.
 2. **EIP-7702.** The first move carries a signed authorization that delegates the address to a SimpleAccount. The address doesn't change, so `msg.sender` is still the player and Zama's ACL and private decryption work as normal.
 3. **ERC-4337.** Each move is a user operation sent to Pimlico's bundler; Pimlico's paymaster pays the gas.
 4. **Secret key.** The browser never sees the Pimlico key. It calls `/api/pimlico` on our own site, a Cloudflare Pages Function that adds the key and only forwards operations that call our contracts.
 5. **Decryption.** The same browser key signs the EIP-712 permit for Zama's relayer, so results appear without a pop-up.
 
 Players who prefer their own wallet can connect it; they approve each move and pay their own gas.
+
+**The save.** `SnitchProfile` is the player's save, owned by their wallet: boss name, crew name, look, practice stars and the clue files found. The game writes it a few seconds after something changes (gasless, like every move) and reads it back when the player signs in on a new device. Progress only ever goes up, so an old device can't wipe a newer save. Everything in it is public; the secret game state stays encrypted in `Snitch`. Device settings (volume, quality, text size) stay on the device.
+
+## Playing with friends
+
+The host opens a room and shares its link; friends open it on their own phones and take a seat. The host runs the table and doesn't sit; empty seats are played by the computer. Seats per chapter: prologue 4, chapter 1 has 5, chapters 2-3 have 6, chapters 4-6 have 7, chapters 7-8 have 8. So up to **8 friends plus the host**.
+
+- **On-chain rooms** (`SnitchRooms`): roles and sealed words are encrypted; nobody, including the host, can read another player's role.
+- **Practice rooms** go through a small relay (`relay/`, a Cloudflare Worker with one Durable Object per room). The relay sends a player's role only to that player and a sealed word only to the host, but in practice rooms the host's browser holds the secrets in the clear.
 
 ## Architecture
 
@@ -139,6 +148,7 @@ STORY.md               the full script
 | SnitchPass | [`0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3`](https://sepolia.etherscan.io/address/0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3#code) |
 | SnitchWardrobe | [`0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a`](https://sepolia.etherscan.io/address/0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a#code) |
 | SnitchPots | [`0xba1A7644f68820D39Ea0569fdF6D1A7a297e1c96`](https://sepolia.etherscan.io/address/0xba1A7644f68820D39Ea0569fdF6D1A7a297e1c96#code) |
+| SnitchProfile | [`0xaAb095021a4644fA81096ceAd26ED484aD855B24`](https://sepolia.etherscan.io/address/0xaAb095021a4644fA81096ceAd26ED484aD855B24#code) |
 | cUSDTMock (Zama) | [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491) |
 
 How a confidential payment works: ERC-7984 transfers don't revert when you're short, they move an encrypted zero. So the shop pulls the price with `confidentialTransferFrom`, compares what arrived with the price (`FHE.eq`) and makes only that one bit public. The pass is minted once the KMS proof for that bit checks out. Room pots work the same way, and the winners split the pot minus 5%.
