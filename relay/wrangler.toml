@@ -1,0 +1,16 @@
+# SNITCH practice-room relay: one Durable Object per room code passes messages between phones.
+name = "snitch-relay"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Sites allowed to open a room socket, comma-separated.
+ALLOWED_ORIGINS = "https://snitch-bne.pages.dev,http://localhost:5199,http://localhost:5173,http://localhost:5299"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

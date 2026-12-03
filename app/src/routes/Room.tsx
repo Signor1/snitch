@@ -7,6 +7,7 @@ import { audio } from "../fx/audio";
 import { CHAPTERS, MODES, castOf } from "../game/data";
 import { useSceneAudio } from "../hooks/useSceneAudio";
 import { useRoom } from "../rooms/store";
+import { relayed } from "../rooms/net";
 import { PotPanel } from "../rooms/PotPanel";
 
 export default function Room() {
@@ -69,6 +70,11 @@ export default function Room() {
           </div>
         )}
 
+        {!r.chain && (
+          <p className="mt-3 text-sm text-mist-faint">
+            Practice room. {relayed ? "Friends open the link on their own phone and tap a seat." : "Only other tabs of this browser can join."} 🔒 Roles are kept by the boss's browser, not encrypted: play on Sepolia for real secrecy.
+          </p>
+        )}
         {r.chain && (
           <p className="mt-3 text-xs text-mist-faint">
             On Sepolia. {r.host ? "Friends open the link on their own phone and tap a seat. It's gasless: no wallet or ETH needed." : "Your seat is held by a game wallet in this browser. It's gasless: no ETH needed."}
