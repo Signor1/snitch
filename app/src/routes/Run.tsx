@@ -1,18 +1,18 @@
 import { AnimatePresence } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { TopBar } from "../components/ui";
 import { findChapter } from "../game/modes";
 import { useSnitch } from "../game/store";
+import { useProfile } from "../settings/store";
 import { useSceneAudio } from "../hooks/useSceneAudio";
-import { ActionBar } from "../hud/ActionBar";
 import { Brief } from "../hud/Brief";
 import { Coach } from "../hud/Coach";
-import { CrewDock } from "../hud/CrewDock";
 import { Ending } from "../hud/Ending";
-import { JobBanner, NoteCard, Phone } from "../hud/Feed";
+import { JobBanner, Phone } from "../hud/Feed";
 import { HandsOn } from "../hud/Games";
-import { Aftermath, JobPrompts, Scout, Seats } from "../hud/Mission";
+import { Aftermath, JobPrompts, Scout } from "../hud/Mission";
+import { Planner } from "../hud/Planner";
 import { StatusBar } from "../hud/StatusBar";
 import { Pause } from "../shell/Pause";
 import { ScenePlayer } from "../story/ScenePlayer";
@@ -32,6 +32,7 @@ export default function Run() {
   const start = useSnitch((s) => s.start);
   const leave = useSnitch((s) => s.leave);
   useSceneAudio("run");
+  const hudTop = useHudTop();
   useRoomHost();
 
   useEffect(() => {
@@ -41,7 +42,8 @@ export default function Run() {
   }, [id]);
 
   useEffect(() => {
-    if (done) nav(done.next !== undefined ? `/run/${done.next}` : "/city");
+    // someone who started without a name picks one now, with the prologue behind them
+    if (done) nav(!useProfile.getState().identity ? "/identity" : done.next !== undefined ? `/run/${done.next}` : "/city");
   }, [done, nav]);
 
   if (!chapter) return <Navigate to="/city" replace />;
@@ -49,13 +51,13 @@ export default function Run() {
 
   return (
     <div className="pointer-events-none relative flex min-h-dvh flex-col">
-      <div className="fixed inset-x-0 top-0 h-44 bg-gradient-to-b from-ink/90 to-transparent" />
+      <div className="fixed inset-x-0 top-0 h-80 bg-[linear-gradient(to_bottom,#050505_0%,#050505_70%,transparent_100%)] sm:h-44 sm:bg-[linear-gradient(to_bottom,rgb(5_5_5/0.9),transparent)]" />
       <div className="fixed inset-x-0 bottom-0 h-80 bg-gradient-to-t from-ink via-ink/75 to-transparent" />
       <div className="relative z-30">
         <TopBar right={<Pause onRestart={() => start(chapter.id)} />} />
       </div>
       {status !== "story" && (
-        <div className={cut ? "fixed inset-x-0 top-[calc(9dvh+0.75rem)] z-20" : "relative"}>
+        <div ref={hudTop} className={cut ? "fixed inset-x-0 top-[calc(9dvh+0.75rem)] z-20" : "relative max-sm:bg-ink max-sm:pb-3"}>
           <StatusBar />
         </div>
       )}
@@ -72,14 +74,7 @@ export default function Run() {
       {status === "ended" && <Ending />}
       {status === "story" && <ScenePlayer />}
 
-      {status === "plan" && (
-        <div className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <NoteCard />
-          <Seats />
-          <CrewDock />
-          <ActionBar />
-        </div>
-      )}
+      {status === "plan" && <Planner />}
       <Coach />
       <WaitingOnFriends />
     </div>
@@ -93,9 +88,25 @@ function WaitingOnFriends() {
   const names = waiting.map((i) => crew[i]?.name ?? `Seat ${i + 1}`);
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(9dvh+5.5rem)] z-40 flex justify-center px-4">
-      <div className="panel rounded-2xl px-5 py-3">
+      <div className="panel rounded-lg px-5 py-3">
         <Ritual phase="sealing" label={`Waiting for ${names.join(" and ")} to seal a word. Nobody will know what they said.`} />
       </div>
     </div>
   );
+}
+
+/** Publishes where the status bar ends as --hud-top, so prompt cards stop short of it at any width. */
+function useHudTop() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--hud-top", `${Math.round(el.getBoundingClientRect().bottom + 12)}px`);
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    set();
+    window.addEventListener("resize", set);
+    return () => (ro.disconnect(), window.removeEventListener("resize", set));
+  });
+  return ref;
 }

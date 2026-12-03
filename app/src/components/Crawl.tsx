@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Sealed } from "./ui";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useProfile } from "../settings/store";
@@ -11,7 +12,8 @@ export interface CrawlPart {
   tone?: "cyan" | "violet" | "heat" | "gold";
 }
 
-const TONE = { cyan: "text-cyan", violet: "text-violet", heat: "text-heat", gold: "text-[#ffc98a]" } as const;
+// Headings stay in the text colour; only danger gets its own.
+const TONE = { cyan: "text-mist", violet: "text-mist", heat: "text-heat", gold: "text-mist" } as const;
 /** Pixels per second. Holding a finger or space goes five times faster. */
 const SPEED = 38;
 const FAST = 5;
@@ -94,9 +96,9 @@ export function Crawl({ eyebrow, title, parts, children, className, onEnd }: { e
   const shown = calm && !done ? parts.slice(0, page + 1) : parts;
 
   return (
-    <div className={clsx("panel relative w-full max-w-xl rounded-3xl bg-ink/70 p-5 sm:p-7", className)} role="dialog" aria-label={typeof title === "string" ? title : "Story"}>
-      {eyebrow && <p className="eyebrow text-violet">{eyebrow}</p>}
-      {title && <h2 className="display neon-violet mt-1.5 text-[2rem] leading-none text-mist sm:text-5xl">{title}</h2>}
+    <div className={clsx("panel relative w-full max-w-xl rounded-lg p-5 sm:p-7", className)} role="dialog" aria-label={typeof title === "string" ? title : "Story"}>
+      {eyebrow && <p className="eyebrow text-mist-dim">{eyebrow}</p>}
+      {title && <h2 className="display mt-1.5 text-[2rem] leading-none text-mist sm:text-5xl">{title}</h2>}
       <div
         ref={view}
         onPointerDown={() => (fast.current = true)}
@@ -111,7 +113,7 @@ export function Crawl({ eyebrow, title, parts, children, className, onEnd }: { e
             <motion.section key={i} initial={calm ? { opacity: 0 } : false} animate={{ opacity: 1 }}>
               {p.heading && <h3 className={clsx("display-soft text-xl sm:text-2xl", TONE[p.tone ?? "cyan"])}>{p.heading}</h3>}
               <p className="mt-1 text-lg leading-relaxed text-mist sm:text-xl">{p.body}</p>
-              {p.lock && <p className="mt-2 rounded-xl border border-cyan/30 bg-cyan/5 px-3 py-2 text-base leading-snug text-mist">{p.lock}</p>}
+              {p.lock && <Sealed text={p.lock} className="mt-2 rounded-md bg-cyan/[0.07] px-3 py-2 text-base leading-snug" />}
             </motion.section>
           ))}
         </div>
@@ -123,17 +125,17 @@ export function Crawl({ eyebrow, title, parts, children, className, onEnd }: { e
           </motion.div>
         ) : calm ? (
           <div className="flex w-full gap-2">
-            <button onClick={finish} className="h-12 flex-1 rounded-full border border-line text-base text-mist-dim hover:text-mist">
+            <button onClick={finish} className="h-12 flex-1 rounded-md bg-white/[0.06] text-base text-mist-dim hover:text-mist">
               Skip
             </button>
-            <button autoFocus onClick={() => (page + 1 >= parts.length ? finish() : setPage(page + 1))} className="h-12 flex-[2] rounded-full bg-cyan text-base font-semibold text-ink">
+            <button autoFocus onClick={() => (page + 1 >= parts.length ? finish() : setPage(page + 1))} className="h-12 flex-[2] rounded-md bg-cyan text-base font-semibold text-ink">
               Next ▸
             </button>
           </div>
         ) : (
           <div className="flex w-full items-center justify-between gap-3">
             <p className="text-sm text-mist-dim">Hold the text or press space to speed up</p>
-            <button onClick={finish} className="h-12 shrink-0 rounded-full border border-line px-6 text-base font-semibold text-mist hover:border-cyan">
+            <button onClick={finish} className="h-12 shrink-0 rounded-md bg-white/[0.06] px-6 text-base font-semibold text-mist hover:bg-white/[0.1]">
               Skip ▸
             </button>
           </div>

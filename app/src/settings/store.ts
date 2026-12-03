@@ -31,6 +31,8 @@ export interface Settings {
   quality: Quality;
   reduceMotion: boolean;
   largeText: boolean;
+  /** Ash's tutorial in the prologue and the one-time tips. */
+  tutorial: boolean;
 }
 
 interface State {
@@ -44,7 +46,7 @@ interface State {
 }
 
 const KEY = "snitch:profile";
-const defaults: Settings = { volume: 0.8, quality: "high", reduceMotion: false, largeText: false };
+const defaults: Settings = { volume: 0.8, quality: "high", reduceMotion: false, largeText: false, tutorial: true };
 
 function load(): Pick<State, "identity" | "settings"> {
   try {
@@ -65,7 +67,8 @@ function save(s: Pick<State, "identity" | "settings">) {
 function apply(s: Settings) {
   audio.setVolume(s.volume);
   if (typeof document === "undefined") return;
-  document.documentElement.style.fontSize = s.largeText ? "112.5%" : "";
+  // relative to the screen's own size (smaller on phones), not a fixed size
+  document.documentElement.style.fontSize = s.largeText ? (matchMedia("(max-width: 639px)").matches ? "100%" : "112.5%") : "";
   document.documentElement.classList.toggle("calm", s.reduceMotion);
 }
 

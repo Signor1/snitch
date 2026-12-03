@@ -36,10 +36,10 @@ function useClock(seconds: number, onEnd: () => void) {
 
 function Frame({ title, how, left, total, children }: { title: string; how: string; left: number; total: number; children: React.ReactNode }) {
   return (
-    <div className="panel w-full max-w-xl rounded-3xl p-5">
+    <div className="panel w-full max-w-xl rounded-lg p-5">
       <div className="flex items-center justify-between">
         <p className="eyebrow text-cyan">{title}</p>
-        <span className={clsx("num rounded-full border px-2.5 py-0.5 text-sm", left < 4 ? "border-heat text-heat" : "border-line text-mist")}>{left.toFixed(1)}s</span>
+        <span className={clsx("num rounded px-2 py-0.5 text-sm", left < 4 ? "bg-heat/15 text-heat" : "bg-white/[0.08] text-mist")}>{left.toFixed(1)}s</span>
       </div>
       <p className="mt-1 text-sm text-mist-dim">{how}</p>
       <div className="mt-1 h-1 overflow-hidden rounded-full bg-line">
@@ -164,7 +164,7 @@ function Dial({ easy, skilled, done }: GameProps) {
               </span>
             ))}
           </div>
-          <button onClick={lock} className="h-11 rounded-full bg-cyan px-6 font-semibold text-ink">
+          <button onClick={lock} className="h-11 rounded-md bg-cyan px-6 font-semibold text-ink">
             Lock number
           </button>
         </div>
@@ -212,7 +212,7 @@ function Smash({ easy, skilled, done }: GameProps) {
           const w = wired.has(i);
           const done_ = hit.includes(i);
           return (
-            <button key={i} onClick={() => smash(i)} className={clsx("relative h-24 rounded-xl border-2 transition-colors", done_ ? (w ? "border-heat bg-heat/20" : "border-cyan/40 bg-ink/40") : "border-[#9fc4e8]/40 bg-gradient-to-b from-[#9fc4e8]/15 to-[#3a2616]/60 hover:border-cyan")}>
+            <button key={i} onClick={() => smash(i)} className={clsx("relative h-24 rounded-md border-2 transition-colors", done_ ? (w ? "border-heat bg-heat/20" : "border-cyan/40 bg-ink/40") : "border-[#9fc4e8]/40 bg-gradient-to-b from-[#9fc4e8]/15 to-[#3a2616]/60 hover:bg-white/[0.1]")}>
               {!done_ && <span className="absolute inset-x-4 bottom-4 h-1.5 rounded-full bg-[#e2b84e]/80 shadow-[0_0_10px_#e2b84e]" />}
               {done_ && <span className="display-soft text-sm">{w ? "ALARM" : "Cleared"}</span>}
               <span className={clsx("absolute top-2 right-2 h-2 w-2 rounded-full", w && (easy || blink) ? "bg-[#ff3030] shadow-[0_0_8px_#ff3030]" : "bg-[#3dff8a]/40")} />
@@ -263,7 +263,7 @@ function Sweep({ easy, skilled, done }: GameProps) {
               style={{ left: `${s.x}%`, top: `${s.y}%` }}
               aria-label="Cash"
             >
-              <span className="num text-xs text-[#132a1c]">$</span>
+              <span className="num text-sm text-[#132a1c]">$</span>
             </motion.button>
           ))}
       </div>
@@ -329,7 +329,7 @@ function Code({ easy, skilled, done }: GameProps) {
         </div>
         <div className="grid grid-cols-3 gap-2">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
-            <button key={d} onClick={() => press(d)} disabled={!entering} className={clsx("num h-14 w-14 rounded-xl border text-xl transition-colors", show === d ? "border-cyan bg-cyan text-ink shadow-[0_0_24px_#00e5ff]" : "border-line bg-ink/60 text-mist enabled:hover:border-cyan")}>
+            <button key={d} onClick={() => press(d)} disabled={!entering} className={clsx("num h-14 w-14 rounded-md border text-xl transition-colors", show === d ? "border-cyan bg-cyan text-ink shadow-[0_0_24px_#00e5ff]" : "border-line bg-ink/60 text-mist enabled:hover:bg-white/[0.1]")}>
               {d}
             </button>
           ))}
@@ -348,10 +348,10 @@ export function HandsOn() {
   if (prompt?.kind !== "game") return null;
   const G = GAMES[prompt.game];
   return (
-    <motion.div key={prompt.at} className="overlay pointer-events-auto z-30 bg-ink/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div key={prompt.at} className="overlay pointer-events-auto z-30 bg-ink/40" style={{ paddingTop: "calc(var(--hud-top, 1.5rem) + var(--guide-h, 0px))" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div data-guide="game" initial={{ y: 24, scale: 0.97 }} animate={{ y: 0, scale: 1 }} className="w-full max-w-xl">
         <G easy={prompt.easy} skilled={prompt.skilled} done={(n) => answer(n, prompt.at)} />
-        {prompt.skilled && <p className="mt-2 text-center text-xs text-cyan">The right person is on this: it's easier.</p>}
+        {prompt.skilled && <p className="mt-2 text-center text-sm text-cyan">The right person is on this: it's easier.</p>}
       </motion.div>
     </motion.div>
   );

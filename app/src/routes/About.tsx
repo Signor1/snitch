@@ -55,7 +55,7 @@ export default function About() {
             <Logo height={60} />
           </div>
           <h1 className="display mt-6 max-w-4xl text-[2.6rem] leading-[1.02] text-mist sm:text-7xl">
-            Someone at your table is <span className="neon-cyan text-cyan">talking.</span>
+            Someone at your table is <span className="text-cyan">talking.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-mist-dim">
             A story-driven heist game. You run a crew of thieves, and one of them works for the police. Nobody can see who: not you, not your friends, not us. You find out the way a real boss would, by watching which jobs go wrong.
@@ -75,12 +75,12 @@ export default function About() {
       <main className="pointer-events-auto relative mx-auto w-full max-w-6xl space-y-24 px-5 pb-24 sm:px-8">
         <section>
           <motion.div {...rise}>
-            <p className="eyebrow text-violet">Every job</p>
+            <p className="eyebrow text-mist-dim">Every job</p>
             <h2 className="display mt-2 text-4xl text-mist sm:text-5xl">Five moves. One of them is a lie.</h2>
           </motion.div>
           <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {STEPS.map(([t, b], i) => (
-              <motion.li key={t} {...rise} transition={{ duration: 0.5, delay: i * 0.06 }} className="panel rounded-2xl p-5">
+              <motion.li key={t} {...rise} transition={{ duration: 0.5, delay: i * 0.06 }} className="panel rounded-lg p-5">
                 <span className="num grid h-8 w-8 place-items-center rounded-full bg-cyan text-sm text-ink">{i + 1}</span>
                 <p className="display-soft mt-3 text-xl text-mist">{t}</p>
                 <p className="mt-1 text-sm text-mist-dim">{b}</p>
@@ -97,7 +97,7 @@ export default function About() {
               A game about a secret is only fair if the secret is real. On an ordinary blockchain anyone could read the snitch out of the contract; on a server, whoever runs it could peek. SNITCH keeps every secret encrypted on-chain with fully homomorphic encryption (Zama's FHEVM): the contract plays the whole game on numbers it can't read.
             </p>
           </motion.div>
-          <div className="mt-8 overflow-hidden rounded-2xl border border-line">
+          <div className="mt-8 overflow-hidden rounded-lg bg-white/[0.06]">
             {SECRETS.map(([what, who, how], i) => (
               <motion.div key={what} {...rise} transition={{ duration: 0.45, delay: i * 0.05 }} className={clsx("grid gap-1 px-5 py-4 sm:grid-cols-[1.2fr_0.8fr_2fr] sm:items-center sm:gap-4", i % 2 ? "bg-ink/70" : "bg-amethyst/15")}>
                 <p className="display-soft text-mist">{what}</p>
@@ -113,17 +113,17 @@ export default function About() {
 
         <section>
           <motion.div {...rise}>
-            <p className="eyebrow text-violet">The story</p>
+            <p className="eyebrow text-mist-dim">The story</p>
             <h2 className="display mt-2 text-4xl text-mist sm:text-5xl">Ten years ago, someone sold out your partner.</h2>
             <p className="mt-3 max-w-3xl text-mist-dim">A prologue and eight chapters, sixty jobs, three endings. Every chapter changes the rules on you.</p>
           </motion.div>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CHAPTERS.filter((c) => c.open).map((c, i) => (
-              <motion.li key={c.id} {...rise} transition={{ duration: 0.45, delay: (i % 3) * 0.06 }} className="panel rounded-2xl p-5">
+              <motion.li key={c.id} {...rise} transition={{ duration: 0.45, delay: (i % 3) * 0.06 }} className="panel rounded-lg p-5">
                 <p className="eyebrow text-mist-faint">{c.prologue ? "Prologue" : `Chapter ${c.id}`}</p>
                 <p className="display-soft mt-1 text-xl text-mist">{c.name}</p>
                 <p className="mt-1 text-sm text-mist-dim">{c.tagline}</p>
-                {c.twist && <p className="mt-3 text-xs text-cyan">{c.twist.replace(/^New( tool| trouble)?: /, "")}</p>}
+                {c.twist && <p className="mt-3 text-sm text-cyan">{c.twist.replace(/^New( tool| trouble)?: /, "")}</p>}
               </motion.li>
             ))}
           </ul>
@@ -140,32 +140,32 @@ export default function About() {
               Open a room
             </Button>
           </motion.div>
-          <motion.div {...rise} className="panel rounded-3xl p-6">
+          <motion.div {...rise} className="panel rounded-lg p-6">
             <p className="eyebrow text-mist-faint">Your role · press and hold</p>
             <p className="display mt-2 text-3xl text-heat">You are the snitch.</p>
             <p className="mt-2 text-sm text-mist">When you're sent on a job, you can tip off the police. Do it too often and they'll catch you.</p>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <span className="grid h-11 place-items-center rounded-full border border-heat/60 bg-heat/10 text-sm font-semibold text-heat">Talk</span>
-              <span className="grid h-11 place-items-center rounded-full bg-mist text-sm font-semibold text-ink">Stay quiet</span>
+              <span className="grid h-11 place-items-center rounded-md border border-heat/60 bg-heat/10 text-sm font-semibold text-heat">Talk</span>
+              <span className="grid h-11 place-items-center rounded-md bg-mist text-sm font-semibold text-ink">Stay quiet</span>
             </div>
           </motion.div>
         </section>
 
         <section>
           <motion.div {...rise}>
-            <p className="eyebrow text-violet">On the record</p>
+            <p className="eyebrow text-mist-dim">On the record</p>
             <h2 className="display mt-2 text-4xl text-mist sm:text-5xl">Every contract is public.</h2>
             <p className="mt-3 max-w-3xl text-mist-dim">Verified on Ethereum Sepolia. Read the code, follow the transactions, check the proofs.</p>
           </motion.div>
           <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
             {CONTRACTS.filter(([n]) => SEPOLIA?.[n]).map(([n, what]) => (
               <li key={n}>
-                <a href={scan(String(SEPOLIA[n]))} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-ink/60 px-4 py-3 hover:border-cyan">
+                <a href={scan(String(SEPOLIA[n]))} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.06] px-4 py-3 hover:bg-white/[0.1]">
                   <span className="min-w-0">
                     <span className="display-soft block text-mist">{n}</span>
-                    <span className="block text-xs text-mist-dim">{what}</span>
+                    <span className="block text-sm text-mist-dim">{what}</span>
                   </span>
-                  <span className="num shrink-0 text-xs text-cyan">{String(SEPOLIA[n]).slice(0, 6)}…{String(SEPOLIA[n]).slice(-4)}</span>
+                  <span className="num shrink-0 text-sm text-cyan">{String(SEPOLIA[n]).slice(0, 6)}…{String(SEPOLIA[n]).slice(-4)}</span>
                 </a>
               </li>
             ))}
@@ -174,7 +174,7 @@ export default function About() {
 
         <section className="text-center">
           <motion.div {...rise}>
-            <h2 className="display neon-violet text-4xl text-mist sm:text-6xl">Who's talking?</h2>
+            <h2 className="display text-4xl text-mist sm:text-6xl">Who's talking?</h2>
             <Button kind="cyan" size="lg" className="mt-8" onClick={launch}>
               Launch the game
             </Button>

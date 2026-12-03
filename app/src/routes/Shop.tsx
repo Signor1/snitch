@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Check, Lock, Star } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button, Ritual, TopBar } from "../components/ui";
@@ -63,11 +64,11 @@ export default function Shop() {
 
   return (
     <div className="relative min-h-[100dvh]">
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(90deg,rgb(5_5_5/0.95)_0%,rgb(5_5_5/0.85)_60%,rgb(5_5_5/0.6)_100%)]" />
+      <div className="pointer-events-none fixed inset-0 bg-ink/85 lg:bg-[linear-gradient(90deg,rgb(5_5_5/0.95)_0%,rgb(5_5_5/0.85)_55%,rgb(5_5_5/0.45)_100%)]" />
       <TopBar />
       <main className="pointer-events-auto relative mx-auto w-full max-w-5xl px-5 pb-16 sm:px-8">
-        <p className="eyebrow text-violet">The shop · Ethereum Sepolia</p>
-        <h1 className="display neon-violet mt-2 text-[2.6rem] text-mist sm:text-6xl">Paid in the dark.</h1>
+        <p className="eyebrow text-mist-dim">The shop · Ethereum Sepolia</p>
+        <h1 className="display mt-2 text-[2.6rem] text-mist sm:text-6xl">Paid in the dark.</h1>
         <p className="mt-3 max-w-2xl text-mist-dim">
           Prices are public. Balances aren't. You pay in a confidential dollar: the contract learns only whether the full price arrived, never what's in your wallet. Test money only.
         </p>
@@ -79,10 +80,10 @@ export default function Shop() {
         )}
 
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="panel rounded-3xl p-6">
-            <p className="eyebrow text-cyan">Your dollars</p>
-            <p className="num mt-2 text-4xl text-mist">{cash === undefined ? "● ● ●" : dollars(cash)}</p>
-            <p className="mt-1 text-xs text-mist-dim">Encrypted on-chain. Only you can read it.</p>
+          <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="panel rounded-lg p-6 sm:p-7">
+            <h2 className="eyebrow text-mist-dim">Your dollars</h2>
+            <p className="num mt-2 text-4xl text-mist">{cash === undefined ? <span className="text-mist-faint" aria-label="Hidden">$•••.••</span> : dollars(cash)}</p>
+            <p className="mt-1 text-sm text-mist-dim">Encrypted on-chain. Only you can read it.</p>
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
               <Button kind="ghost" disabled={!w || !!busy} onClick={() => void run("Decrypting your balance, for your eyes only", async () => w && setCash(await dollarBalance(w)), "That's your balance. Nobody else can see it.")}>
                 Show balance
@@ -93,17 +94,17 @@ export default function Shop() {
             </div>
           </motion.section>
 
-          <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} className="panel rounded-3xl p-6">
+          <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} className="panel rounded-lg p-6 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="eyebrow text-violet">Boss Pass · season {pass?.season ?? "…"}</p>
+                <p className="eyebrow text-mist-dim">Boss Pass · season {pass?.season ?? "…"}</p>
                 <p className="display-soft mt-2 text-2xl text-mist">{pass?.has ? "You're the boss." : "Every chapter, every season."}</p>
               </div>
               <span className="num shrink-0 text-2xl text-cyan">{pass ? dollars(pass.price) : "…"}</span>
             </div>
             <p className="mt-2 text-sm text-mist-dim">An ERC-721 that is your boss identity: it can't be sold or moved. It pays for your gas for the season.</p>
             {pass?.has ? (
-              <p className="mt-5 rounded-xl border border-cyan/40 bg-cyan/5 px-3.5 py-2.5 text-sm text-mist">Your pass is on-chain. Welcome back, boss.</p>
+              <p className="mt-5 rounded-md border-l-[3px] border-cyan bg-white/[0.05] px-3.5 py-2.5 text-sm text-mist">Your pass is on-chain. Welcome back, boss.</p>
             ) : (
               <Button
                 kind="cyan"
@@ -130,30 +131,43 @@ export default function Shop() {
         <section className="mt-10">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="eyebrow text-cyan">The wardrobe</p>
-              <h2 className="display-soft mt-1 text-2xl text-mist">Earned, not bought.</h2>
+              <h2 className="display-soft text-2xl text-mist">The wardrobe</h2>
+              <p className="text-base text-mist-dim">Earned, not bought.</p>
             </div>
             <p className="num text-sm text-mist-dim">{stars} stars won on-chain</p>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-mist-dim">Each piece unlocks with stars your runs earned on Sepolia. Stars are only recorded after the contract checks the reveal's proof, so they can't be faked.</p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-5 max-w-2xl divide-y divide-white/[0.06] overflow-hidden rounded-lg bg-ink-raised/95">
             {items.map((it) => {
               const ready = stars >= it.stars;
               return (
-                <li key={it.id} className={clsx("rounded-2xl border p-4", it.owned ? "border-cyan bg-cyan/10" : "border-line bg-ink/60")}>
-                  <p className="display-soft text-lg text-mist">{it.name}</p>
-                  <p className="num text-xs text-mist-dim">{it.stars} stars</p>
+                <li key={it.id} className="flex min-h-16 items-center gap-4 px-5 py-4">
+                  <span className="min-w-0 flex-1">
+                    <span className="display-soft block text-lg text-mist">{it.name}</span>
+                    <span className="flex items-center gap-1 text-sm text-mist-dim tabular-nums">
+                      <Star className="size-3.5 fill-current" aria-hidden />
+                      {it.stars}
+                    </span>
+                  </span>
                   {it.owned ? (
-                    <p className="eyebrow mt-4 text-cyan">Yours</p>
-                  ) : (
-                    <Button kind={ready ? "mist" : "ghost"} className="mt-4 w-full" disabled={!ready || !!busy} onClick={() => void run(`Claiming the ${it.name.toLowerCase()}`, (on) => claimItem(w!, it.id, on), `The ${it.name.toLowerCase()} is yours.`)}>
-                      {ready ? "Claim" : `${it.stars - stars} more stars`}
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-cyan">
+                      <Check className="size-4" aria-hidden />
+                      Yours
+                    </span>
+                  ) : ready ? (
+                    <Button kind="mist" disabled={!!busy} onClick={() => void run(`Claiming the ${it.name.toLowerCase()}`, (on) => claimItem(w!, it.id, on), `The ${it.name.toLowerCase()} is yours.`)}>
+                      Claim
                     </Button>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-sm text-mist-faint">
+                      <Lock className="size-3.5" aria-hidden />
+                      {it.stars - stars} more
+                    </span>
                   )}
                 </li>
               );
             })}
-            {!items.length && <li className="text-sm text-mist-dim">Opening the wardrobe…</li>}
+            {!items.length && <li className="px-4 py-3 text-sm text-mist-dim">Opening the wardrobe…</li>}
           </ul>
         </section>
       </main>

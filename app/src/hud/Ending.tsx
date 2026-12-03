@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { LockOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, money } from "../components/ui";
@@ -59,7 +60,7 @@ export function Ending() {
 
   return (
     <motion.div className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6" initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 26, delay: 1.2 }}>
-      <div className="panel mx-auto w-full max-w-md rounded-3xl p-6 text-center">
+      <div className="panel mx-auto w-full max-w-md rounded-lg p-6 text-center">
         <p className="eyebrow text-heat">{nobody ? "Nobody at your table" : e.caught ? "You caught them" : names.length > 1 ? "The snitches were" : "The snitch was"}</p>
         <h2 className="display mt-1 text-5xl text-mist" style={{ textShadow: "0 0 36px rgb(255 45 111 / 0.55)" }}>
           {nobody ? "Clean table." : names.join(" & ")}
@@ -75,7 +76,7 @@ export function Ending() {
 
         <div className="my-5 h-px bg-line" />
         <p className="display-soft text-2xl text-mist">{title}</p>
-        <p className="num neon-cyan mt-1 text-4xl text-cyan">{money(e.payout)}</p>
+        <p className="num mt-1 text-4xl text-cyan">{money(e.payout)}</p>
         <p className="mt-1 text-sm text-mist-dim">
           {e.raided ? `Busted. They took the ${money(e.bag)} of loot you were carrying.` : `${money(e.bag)} of ${money(totalTake(chapter))} possible${mode.mult > 1 ? ` · ${mode.name} x${mode.mult}` : ""}`}
         </p>
@@ -83,8 +84,10 @@ export function Ending() {
           <StarRow n={e.stars} />
         </div>
         {side && newBest && <p className="eyebrow mt-3 text-cyan">New best in this browser</p>}
-        <p className="mt-3 text-sm text-mist-dim">
-          {!onChain ? "🔓 Practice table: same rules as the contract, but the snitch was kept in your browser." : "🔓 The snitch was sealed on-chain before your first move. This reveal comes with Zama's proof: nobody could change it."}
+        <p className="mt-3 flex gap-2 text-sm text-mist-dim">
+          <LockOpen className="mt-0.5 size-4 shrink-0 text-cyan" aria-hidden />
+          <span>
+          {!onChain ? "Practice table: same rules as the contract, but the snitch was kept in your browser." : "The snitch was sealed on-chain before your first move. This reveal comes with Zama's proof: nobody could change it."}
           {onChain && address && (
             <>
               {" "}
@@ -93,6 +96,7 @@ export function Ending() {
               </button>
             </>
           )}
+          </span>
         </p>
         <button onClick={() => void share()} className="mt-2 h-11 px-3 text-base text-mist underline-offset-4 hover:text-cyan hover:underline">
           {shared ?? "Share this run"}

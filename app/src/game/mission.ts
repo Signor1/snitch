@@ -226,7 +226,8 @@ export function oddsFor(job: Job, team: number[], crew: Member[], mode: Mode, pl
     parts.push({ label: "The fence", value: "+15%" });
   }
 
-  job.beats.forEach((k, i) => {
+  // A job that skips the radio has no calls to make.
+  if (!job.skip?.includes("radio")) job.beats.forEach((k, i) => {
     const c = EVENTS[k]?.choices[plan.choices[i] ?? EVENTS[k].fallback];
     if (!c) return;
     mult *= c.take;
@@ -245,14 +246,14 @@ export function oddsFor(job: Job, team: number[], crew: Member[], mode: Mode, pl
   }
 
   rung = Math.max(0, Math.min(LUCK.length - 1, rung));
-  const forced = job.forced === "tipped";
+  const forced = job.forced;
   let bps = Math.max(MIN_BPS, Math.round(mult * 10000));
   if (bps > maxBps(rung)) {
     bps = maxBps(rung);
     parts.push({ label: "Capped: greed needs risk", value: `${bps / 100}%` });
   }
   // Must match the contract: base * bps / 10000, rounded down.
-  return { badLuck: forced ? 1 : LUCK[rung], rung, bps, take: Math.floor((base * bps) / 10000), parts };
+  return { badLuck: forced === "tipped" ? 1 : forced === "clean" ? 0 : LUCK[rung], rung, bps, take: Math.floor((base * bps) / 10000), parts };
 }
 
 export interface Route {

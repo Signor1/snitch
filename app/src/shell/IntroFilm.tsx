@@ -156,13 +156,13 @@ function Film() {
                 <Logo height={64} />
               </div>
               <p className="display-soft text-lg text-mist-dim sm:text-xl">
-                Someone at your table is <span className="neon-cyan text-cyan">talking.</span>
+                Someone at your table is <span className="text-cyan">talking.</span>
               </p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      <button onClick={end} className="pointer-events-auto absolute right-4 bottom-[calc(10dvh+1rem)] rounded-full border border-line bg-ink/60 px-4 py-2 text-sm text-mist hover:border-violet sm:right-8">
+      <button onClick={end} className="pointer-events-auto absolute right-4 bottom-[calc(10dvh+1rem)] rounded-md bg-white/[0.06] px-4 py-2 text-sm text-mist hover:bg-white/[0.1] sm:right-8">
         Skip
       </button>
     </motion.div>

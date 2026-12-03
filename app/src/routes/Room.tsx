@@ -43,8 +43,8 @@ export default function Room() {
       <div className="pointer-events-none fixed inset-0 bg-ink/80" />
       <TopBar />
       <main className="pointer-events-auto relative mx-auto w-full max-w-3xl px-5 pb-16 sm:px-8">
-        <p className="eyebrow text-violet">Room {code}</p>
-        <h1 className="display neon-violet mt-2 text-4xl text-mist sm:text-5xl">{r.host ? "Your table" : r.hostName ? `${r.hostName}'s table` : "Finding the table…"}</h1>
+        <p className="eyebrow text-mist-dim">Room {code}</p>
+        <h1 className="display mt-2 text-4xl text-mist sm:text-5xl">{r.host ? "Your table" : r.hostName ? `${r.hostName}'s table` : "Finding the table…"}</h1>
         {chapter && (
           <p className="mt-2 text-mist-dim">
             Chapter {chapter.id} · {chapter.name} · {MODES[r.difficulty]?.name}. {r.host ? "Friends take seats; empty seats are played by the computer." : "Pick a seat. You'll play that member of the crew."}
@@ -52,11 +52,11 @@ export default function Room() {
         )}
 
         {r.host && (
-          <div className="panel mt-5 flex flex-wrap items-center gap-3 rounded-2xl p-4">
+          <div className="panel mt-5 flex flex-wrap items-center gap-3 rounded-lg p-4">
             <div className="min-w-0 flex-1">
               <p className="eyebrow text-mist-faint">Invite</p>
               <p className="num truncate text-lg text-cyan">{code}</p>
-              <p className="truncate text-xs text-mist-dim">{link}</p>
+              <p className="truncate text-sm text-mist-dim">{link}</p>
             </div>
             <Button
               kind="mist"
@@ -72,11 +72,11 @@ export default function Room() {
 
         {!r.chain && (
           <p className="mt-3 text-sm text-mist-faint">
-            Practice room. {relayed ? "Friends open the link on their own phone and tap a seat." : "Only other tabs of this browser can join."} 🔒 Roles are kept by the boss's browser, not encrypted: play on Sepolia for real secrecy.
+            Practice room. {relayed ? "Friends open the link on their own phone and tap a seat." : "Only other tabs of this browser can join."} Roles are kept by the boss's browser, not encrypted: play on Sepolia for real secrecy.
           </p>
         )}
         {r.chain && (
-          <p className="mt-3 text-xs text-mist-faint">
+          <p className="mt-3 text-sm text-mist-faint">
             On Sepolia. {r.host ? "Friends open the link on their own phone and tap a seat. It's gasless: no wallet or ETH needed." : "Your seat is held by a game wallet in this browser. It's gasless: no ETH needed."}
           </p>
         )}
@@ -96,12 +96,12 @@ export default function Room() {
                 <button
                   disabled={r.host || r.started || (!!seat && !mine) || !!r.working || (r.chain && r.mySeat !== undefined)}
                   onClick={() => r.take(i)}
-                  className={clsx("flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors", mine ? "border-cyan bg-cyan/10" : seat ? "border-violet/60 bg-amethyst/25" : "border-line bg-ink/60 enabled:hover:border-cyan")}
+                  className={clsx("flex w-full items-center gap-4 rounded-lg border px-5 py-4 text-left transition-colors", mine ? "border-cyan bg-cyan/10" : seat ? "border-violet/60 bg-amethyst/25" : "border-line bg-ink/60 enabled:hover:bg-white/[0.1]")}
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-sm text-mist">{m.name[0]}</span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-sm text-mist">{m.name[0]}</span>
                   <span className="min-w-0 flex-1">
                     <span className="display-soft block text-mist">{m.name}</span>
-                    <span className="block truncate text-xs text-mist-dim">{m.role}</span>
+                    <span className="block truncate text-sm text-mist-dim">{m.role}</span>
                   </span>
                   <span className={clsx("eyebrow shrink-0", seat ? "text-cyan" : "text-mist-faint")}>{mine ? "You" : seat ? seat.name : "Computer"}</span>
                 </button>
@@ -145,7 +145,7 @@ function FriendView() {
       <div className="pointer-events-none fixed inset-0 bg-ink/85" />
       <TopBar />
       <main className="pointer-events-auto relative mx-auto w-full max-w-md px-5 pb-16">
-        <p className="eyebrow text-violet">
+        <p className="eyebrow text-mist-dim">
           {r.hostName}'s crew · Chapter {chapter.id}
         </p>
         <h1 className="display mt-1 text-4xl text-mist">You are {me.name}.</h1>
@@ -158,7 +158,7 @@ function FriendView() {
           onPointerLeave={() => setPeek(false)}
           onKeyDown={(e) => e.key === " " && setPeek(true)}
           onKeyUp={() => setPeek(false)}
-          className={clsx("mt-5 w-full select-none rounded-3xl border p-6 text-left transition-colors", peek ? (r.snitch ? "border-heat bg-heat/15" : "border-cyan bg-cyan/10") : "border-line bg-ink/70")}
+          className={clsx("mt-5 w-full select-none rounded-lg border p-6 text-left transition-colors", peek ? (r.snitch ? "border-heat bg-heat/15" : "border-cyan bg-cyan/10") : "border-line bg-ink/70")}
         >
           <p className="eyebrow text-mist-faint">Your role · press and hold</p>
           {peek && r.snitch === undefined ? (
@@ -182,10 +182,10 @@ function FriendView() {
 
         <AnimatePresence>
           {r.ask && (
-            <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className="panel mt-4 rounded-3xl p-5">
+            <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className="panel mt-4 rounded-lg p-5">
               <div className="flex items-center justify-between">
                 <p className="eyebrow text-cyan">You're on the job · {r.ask.name}</p>
-                <span className={clsx("num rounded-full border px-2.5 py-0.5 text-sm", left < 6 ? "border-heat text-heat" : "border-line text-mist")}>{left}s</span>
+                <span className={clsx("num rounded px-2 py-0.5 text-sm", left < 6 ? "bg-heat/15 text-heat" : "bg-white/[0.08] text-mist")}>{left}s</span>
               </div>
               <p className="display-soft mt-2 text-xl text-mist">Seal your word.</p>
               <p className="mt-1 text-sm text-mist-dim">Everyone on the team seals one. Only the snitch's counts, and nobody can tell whose it was. Hold the card above if you need to check who you are.</p>
@@ -210,7 +210,7 @@ function FriendView() {
 
         <PotPanel />
         {r.end && (
-          <div className={clsx("panel mt-4 rounded-3xl p-5 text-center", r.end.snitchWon ? "!border-heat/60" : "!border-cyan/60")}>
+          <div className={clsx("panel mt-4 rounded-lg p-5 text-center", r.end.snitchWon ? "!border-heat/60" : "!border-cyan/60")}>
             <p className="eyebrow text-mist-faint">It's over</p>
             <p className="display mt-1 text-3xl text-mist">{r.end.snitch < 0 ? "No snitch at the table." : `The snitch was ${castOf(chapter)[r.end.snitch]?.name}${r.end.snitch === r.mySeat ? " (you)" : ""}.`}</p>
             <p className={clsx("display-soft mt-2 text-xl", r.end.snitchWon ? "text-heat" : "text-cyan")}>{r.end.snitchWon ? "The snitch wins." : "The crew wins."}</p>
@@ -221,7 +221,7 @@ function FriendView() {
         <ul className="mt-2 space-y-2">
           {r.feed.length === 0 && <li className="text-sm text-mist-dim">Nothing yet. The boss is planning.</li>}
           {r.feed.map((f) => (
-            <li key={f.at + f.title} className={clsx("rounded-2xl border px-4 py-3", f.tone === "bad" ? "border-heat/50" : f.tone === "good" ? "border-cyan/40" : "border-line")}>
+            <li key={f.at + f.title} className={clsx("rounded-lg border px-4 py-3", f.tone === "bad" ? "border-heat/50" : f.tone === "good" ? "border-cyan/40" : "border-line")}>
               <p className={clsx("display-soft", f.tone === "bad" ? "text-heat" : f.tone === "good" ? "text-cyan" : "text-mist")}>{f.title}</p>
               <p className="text-sm text-mist-dim">{f.body}</p>
             </li>

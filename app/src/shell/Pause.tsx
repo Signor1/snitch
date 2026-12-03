@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
+import { Pause as PauseIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { audio } from "../fx/audio";
@@ -25,17 +26,14 @@ export function Pause({ onRestart }: { onRestart(): void }) {
   const close = () => (setPanel(null), setOpen(false));
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Pause" className="grid h-10 w-10 place-items-center rounded-full border border-line bg-ink/50 text-mist-dim hover:text-mist">
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-          <rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" />
-          <rect x="8.500" y="1" width="3.5" height="12" rx="1" fill="currentColor" />
-        </svg>
+      <button onClick={() => setOpen(true)} aria-label="Pause" className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.07] text-mist-dim transition-colors hover:bg-white/[0.12] hover:text-mist">
+        <PauseIcon className="size-4 fill-current" aria-hidden />
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div className="pointer-events-auto fixed inset-0 z-40 flex h-[100dvh] w-[100vw] flex-col justify-[safe_center] overflow-y-auto bg-ink/85 px-6 py-8 backdrop-blur-md sm:px-16" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-label="Paused">
-            <p className="eyebrow text-violet">Paused</p>
-            <h2 className="display neon-violet mt-1 text-6xl text-mist">The table waits.</h2>
+          <motion.div className="pointer-events-auto fixed inset-0 z-40 flex h-[100dvh] w-[100vw] flex-col justify-[safe_center] overflow-y-auto bg-ink/95 px-6 py-8 sm:px-16" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-label="Paused">
+            <p className="eyebrow text-mist-dim">Paused</p>
+            <h2 className="display mt-1 text-4xl text-mist sm:text-6xl">The table waits.</h2>
             {panel === "how" ? (
               <HowTo onBack={() => setPanel(null)} />
             ) : (
@@ -45,10 +43,10 @@ export function Pause({ onRestart }: { onRestart(): void }) {
                   onBack={close}
                   items={[
                     { label: "Resume", hint: "Back to the table.", run: close },
-                    { label: "How to play", hint: "The whole game in four lines.", run: () => setPanel("how") },
-                    { label: "Settings", hint: "Sound, graphics and accessibility.", run: () => setPanel("settings") },
-                    { label: "Restart run", hint: "A fresh crew and a new hidden snitch. This run is lost.", run: () => (close(), onRestart()) },
-                    { label: "Quit to city", hint: "Leave this run. Your loot is lost.", run: () => nav("/city") },
+                    { label: "How to play", minor: true, hint: "The whole game in four lines.", run: () => setPanel("how") },
+                    { label: "Settings", minor: true, hint: "Sound, graphics and accessibility.", run: () => setPanel("settings") },
+                    { label: "Restart run", minor: true, hint: "A fresh crew and a new hidden snitch. This run is lost.", run: () => (close(), onRestart()) },
+                    { label: "Quit to city", minor: true, hint: "Leave this run. Your loot is lost.", run: () => nav("/city") },
                   ]}
                 />
               </div>

@@ -104,10 +104,7 @@ function BootScreen() {
             <div className="flex items-start justify-between">
               <AnimatePresence mode="wait">
                 <motion.div key={slide} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.5 }}>
-                  <p className="eyebrow text-cyan">
-                    {String(slide + 1).padStart(2, "0")} / {String(ART.length).padStart(2, "0")}
-                  </p>
-                  <p className="display mt-1 text-3xl text-mist uppercase sm:text-5xl" style={{ textShadow: "0 4px 30px rgb(0 0 0 / 0.9)" }}>
+                  <p className="display text-3xl text-mist uppercase sm:text-5xl" style={{ textShadow: "0 4px 30px rgb(0 0 0 / 0.9)" }}>
                     {art.title}
                   </p>
                   <p className="mt-1 max-w-sm text-sm text-mist sm:text-base" style={{ textShadow: "0 2px 12px rgb(0 0 0)" }}>
@@ -115,7 +112,7 @@ function BootScreen() {
                   </p>
                 </motion.div>
               </AnimatePresence>
-              <span className="eyebrow text-mist-dim">Build 0.3 · Practice</span>
+              <span className="eyebrow shrink-0 whitespace-nowrap text-mist-dim max-sm:hidden">Build 0.3 · Practice</span>
             </div>
 
             <div>
@@ -127,12 +124,12 @@ function BootScreen() {
                   </div>
                   <h1 className="sr-only">SNITCH</h1>
                   <p className="display-soft mt-3 text-lg text-mist sm:text-2xl">
-                    Someone at your table is <span className="neon-cyan text-cyan">talking.</span>
+                    Someone at your table is <span className="text-cyan">talking.</span>
                   </p>
                 </motion.div>
 
                 {ready ? (
-                  <motion.button className="display rounded-full border-2 border-cyan bg-cyan/10 px-7 py-3 text-lg tracking-[0.12em] text-cyan uppercase shadow-[0_0_40px_-8px_#00e5ff] backdrop-blur-sm sm:text-xl" animate={{ opacity: [1, 0.45, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
+                  <motion.button className="rounded-md bg-cyan px-7 py-3 text-lg font-semibold text-ink sm:text-xl" animate={{ opacity: [1, 0.45, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
                     <span className="max-sm:hidden">Press any key</span>
                     <span className="sm:hidden">Tap to start</span>
                   </motion.button>
@@ -145,7 +142,7 @@ function BootScreen() {
               </div>
 
               <div className="mt-5 h-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.round(shown)} aria-valuemin={0} aria-valuemax={100}>
-                <motion.div className="h-full rounded-full bg-cyan shadow-[0_0_16px_#00e5ff]" animate={{ width: `${shown}%` }} transition={{ ease: "easeOut", duration: 0.5 }} />
+                <motion.div className="h-full rounded-full bg-cyan" animate={{ width: `${shown}%` }} transition={{ ease: "easeOut", duration: 0.5 }} />
               </div>
               <div className="mt-3 flex flex-wrap items-start justify-between gap-x-8 gap-y-1">
                 <AnimatePresence mode="wait">

@@ -182,3 +182,82 @@ export function createRehearsalTable(speed = 1, friends?: Friends, seed?: number
     },
   };
 }
+
+/**
+ * The prologue's table. Its outcomes are scripted (see the prologue in data.ts), so the snitch is
+ * picked to agree with them: once the police show up, it is someone who was on that crew and not
+ * on the clean one before, when there is such a person. Follows always tell the truth here: the
+ * prologue is where a player learns to trust the board.
+ */
+export function createPrologueTable(speed = 1): TableEngine {
+  source = null;
+  let crews: { team: number[]; tipped: boolean }[] = [];
+  let snitch = -1;
+  let n = 4;
+  let bag = 0;
+  let heat = 0;
+  const wait2 = (ms: number) => wait(ms * speed);
+  const decide = () => {
+    if (snitch >= 0) return snitch;
+    const hot = crews.filter((c) => c.tipped);
+    const cold = new Set(crews.filter((c) => !c.tipped).flatMap((c) => c.team));
+    const pool = hot.length ? hot[0].team.filter((m) => !cold.has(m)) : [];
+    const from = pool.length ? pool : hot.length ? hot[0].team : [...Array(n).keys()].filter((m) => !cold.has(m));
+    snitch = from[rnd(from.length)] ?? 0;
+    return snitch;
+  };
+  const ritual = async (on: OnPhase) => {
+    on("sending");
+    await wait2(700);
+    on("sealing");
+    await wait2(1100);
+    on("decrypting");
+    await wait2(600);
+  };
+  return {
+    async start(ch, _d, on) {
+      n = findChapter(ch)!.cast.length;
+      crews = [];
+      snitch = -1;
+      bag = 0;
+      heat = 0;
+      on("sealing");
+      await wait2(1200);
+    },
+    async runJob(team, odds, on) {
+      await ritual(on);
+      const tipped = odds.badLuck >= 1;
+      crews.push({ team: [...team], tipped });
+      if (tipped) {
+        decide();
+        heat = Math.min(HEAT_MAX, heat + 1);
+        return { tipped, gained: 0, bag, heat };
+      }
+      bag += odds.take;
+      return { tipped, gained: odds.take, bag, heat };
+    },
+    async rumour(member, on) {
+      await ritual(on);
+      return { seen: member === decide() };
+    },
+    async tail(member, on) {
+      await ritual(on);
+      return { seen: member === decide() };
+    },
+    async wiretap(a, b, on) {
+      await ritual(on);
+      const s = decide();
+      return { hit: a === s || b === s };
+    },
+    async accuse(member, on) {
+      await ritual(on);
+      const right = member === decide();
+      if (!right) heat += 1;
+      return { right, bag, heat };
+    },
+    async walkAway(on) {
+      await ritual(on);
+      return { snitch: decide(), snitches: [decide()], skimmer: null, bag, heat, payout: heat >= HEAT_MAX ? 0 : bag };
+    },
+  };
+}

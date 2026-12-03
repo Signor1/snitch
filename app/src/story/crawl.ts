@@ -7,11 +7,11 @@ import { DIFFICULTY_PLAIN, W, privacy } from "../game/words";
 
 /** The whole loop, for the first time a player sits down. */
 export const HOW_TO_PLAY: CrawlPart[] = [
-  { heading: "1 · Prep", body: "Before each job, make one move: case the place (free), buy the plans, or pay off a cop." },
-  { heading: "2 · Pick the crew", body: "Tap people to fill every seat. The right skill in the right seat glows cyan and pays more." },
-  { heading: "3 · Do the job", body: "Answer the radio before the timer runs out, then do the hands-on part yourself: crack the safe, smash the case, grab the cash." },
-  { heading: "4 · Find the snitch", body: `If the police were waiting, the snitch was probably on that team. Use ${W.tail} and ${W.rumour} to learn more. ${W.accuse} the snitch and your ${W.bag.toLowerCase()} doubles.` },
-  { heading: "5 · Know when to stop", body: `Police add to your ${W.heat} level. At 3 you're ${W.heatMax} and lose everything. ${W.walk} any time to keep your ${W.bag.toLowerCase()}.`, tone: "heat" },
+  { heading: "Prep", body: "Before each job, make one move: case the place (free), buy the plans, or pay off a cop." },
+  { heading: "Pick the crew", body: "Tap people to fill every seat. The right skill in the right seat glows cyan and pays more." },
+  { heading: "Do the job", body: "Answer the radio before the timer runs out, then do the hands-on part yourself: crack the safe, smash the case, grab the cash." },
+  { heading: "Find the snitch", body: `The case board shows who went on every job. If the police were waiting, the snitch was probably on that crew. Use ${W.tail} and ${W.rumour} to learn more. ${W.accuse} the snitch and your ${W.bag.toLowerCase()} doubles.` },
+  { heading: "Know when to stop", body: `Police add to your ${W.heat} level. At 3 you're ${W.heatMax} and lose everything. ${W.walk} any time to keep your ${W.bag.toLowerCase()}.`, tone: "heat" },
 ];
 
 /** What each chapter adds, in plain words. */
@@ -46,6 +46,11 @@ export const markHowTo = () => {
 
 export function briefParts(chapter: Chapter, mode: Mode, opts: { onChain: boolean; room: boolean; fullHowTo: boolean; favors: number }): CrawlPart[] {
   const lock = privacy(opts.onChain);
+  // The prologue teaches by playing: one goal, and Ash shows the rest as it comes up.
+  if (chapter.prologue)
+    return [
+      { heading: "Your goal", body: "Three jobs with Ash. Somebody at this table talks to the police. Watch who goes on each job.", lock: "🔒 Practice table: the snitch is picked in your browser and stays hidden. Nothing here goes on-chain." },
+    ];
   const parts: CrawlPart[] = [
     { heading: "The story", body: chapter.tagline, tone: "violet" },
     {

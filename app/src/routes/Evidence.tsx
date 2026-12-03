@@ -23,7 +23,7 @@ export default function Evidence() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-[#f2d9a6]">Who is Echo?</p>
-            <h1 className="display mt-1 text-5xl text-[#fff3dc] sm:text-6xl" style={{ textShadow: "0 3px 0 #2a1a0c" }}>
+            <h1 className="display mt-1 text-[2.5rem] text-[#fff3dc] sm:text-6xl" style={{ textShadow: "0 3px 0 #2a1a0c" }}>
               The clue board
             </h1>
             <p className="mt-2 max-w-xl text-[#f2d9a6]">
