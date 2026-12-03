@@ -148,6 +148,7 @@ STORY.md               the full script
 | SnitchPass | [`0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3`](https://sepolia.etherscan.io/address/0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3#code) |
 | SnitchWardrobe | [`0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a`](https://sepolia.etherscan.io/address/0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a#code) |
 | SnitchPots | [`0xba1A7644f68820D39Ea0569fdF6D1A7a297e1c96`](https://sepolia.etherscan.io/address/0xba1A7644f68820D39Ea0569fdF6D1A7a297e1c96#code) |
+| SnitchProfile | [`0xaAb095021a4644fA81096ceAd26ED484aD855B24`](https://sepolia.etherscan.io/address/0xaAb095021a4644fA81096ceAd26ED484aD855B24#code) |
 | cUSDTMock (Zama) | [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491) |
 
 How a confidential payment works: ERC-7984 transfers don't revert when you're short, they move an encrypted zero. So the shop pulls the price with `confidentialTransferFrom`, compares what arrived with the price (`FHE.eq`) and makes only that one bit public. The pass is minted once the KMS proof for that bit checks out. Room pots work the same way, and the winners split the pot minus 5%.
