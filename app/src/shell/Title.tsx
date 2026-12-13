@@ -40,6 +40,10 @@ export function Title() {
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = titleFor(pathname);
+    // each page is its own canonical; a room invite or a game screen points at the page itself too
+    const url = `${location.origin}${pathname === "/" ? "/" : pathname.replace(/\/$/, "")}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", url);
+    document.querySelector('meta[property="og:url"]')?.setAttribute("content", url);
   }, [pathname]);
   return null;
 }
