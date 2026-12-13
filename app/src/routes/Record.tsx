@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Address } from "viem";
 import { Ritual, Stars, TopBar, money } from "../components/ui";
-import { isNobody, settledRuns, short, standings, txLink, type SettledRun, type Standing } from "../chain/record";
+import { droppedRuns, isNobody, runCounters, settledRuns, short, standings, txLink, type SettledRun, type Standing } from "../chain/record";
 import { useChain } from "../chain/store";
 import { CHAPTERS, MODES, castOf } from "../game/data";
 import { useSceneAudio } from "../hooks/useSceneAudio";
@@ -73,6 +73,17 @@ export default function Record() {
 }
 
 function Board({ rows, mine }: { rows: Standing[]; mine?: string }) {
+  // runs started but never settled: restarting to re-roll the snitch shows up here
+  const [dropped, setDropped] = useState<Map<string, number>>();
+  const key = rows.map((r) => r.player).join();
+  useEffect(() => {
+    let live = true;
+    runCounters(rows.slice(0, 50).map((r) => r.player))
+      .then((c) => live && setDropped(new Map(rows.map((r) => [r.player.toLowerCase(), droppedRuns(c.get(r.player.toLowerCase())?.started ?? 0, r.runs, c.get(r.player.toLowerCase())?.stage ?? 0)]))))
+      .catch(() => {});
+    return () => void (live = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   if (!rows.length) return <p className="text-sm text-mist-dim">Nobody has settled a run yet. Be the first.</p>;
   return (
     <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-lg bg-ink-raised/95">
@@ -81,7 +92,10 @@ function Board({ rows, mine }: { rows: Standing[]; mine?: string }) {
           <Link to={`/record/${r.player}`} className={clsx("flex min-h-14 items-center gap-3 px-5 py-4 transition-colors hover:bg-white/[0.05] sm:gap-4", r.player.toLowerCase() === mine?.toLowerCase() && "bg-cyan/[0.08]")}>
             <span className={clsx("num w-6 text-lg tabular-nums", i < 3 ? "text-cyan" : "text-mist-faint")}>{i + 1}</span>
             <span className="min-w-0 flex-1 truncate font-semibold text-mist tabular-nums">{short(r.player)}{r.player.toLowerCase() === mine?.toLowerCase() && <span className="eyebrow ml-2 text-cyan">You</span>}</span>
-            <span className="hidden text-sm text-mist-dim sm:block">{r.runs} runs</span>
+            <span className="hidden text-sm text-mist-dim sm:block">
+              {r.runs} settled
+              {!!dropped?.get(r.player.toLowerCase()) && <span className="text-mist-faint"> · {dropped.get(r.player.toLowerCase())} dropped</span>}
+            </span>
             <span className="inline-flex items-center gap-1 text-sm text-mist-dim tabular-nums">
               <Star className="size-3.5 fill-current" aria-label="stars" />
               {r.stars}

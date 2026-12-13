@@ -11,6 +11,9 @@ import {SnitchRooms} from "./SnitchRooms.sol";
 
 /// @title Snitch Pots
 /// @notice Room buy-ins in a confidential dollar (ERC-7984). Paying winners split the pot minus a 5% rake.
+///         A buy-in belongs to whoever paid it: it only counts while they still hold their seat, and it can
+///         always come back to them in full if they leave, if the room hasn't started, or if the room isn't
+///         settled within `TIMEOUT` of the pot opening.
 ///         This project is not audited, endorsed or operated by Zama. Use at your own risk.
 contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
     struct Pot {
@@ -19,10 +22,13 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
         uint16 pendingMask; // paid, waiting for `confirm`
         uint16 claimedMask;
         bool raked;
+        uint64 openedAt;
     }
 
     uint8 public constant HOST = 15; // host's bit in the masks; seats 15+ can't pay
     uint16 public constant RAKE_BPS = 500;
+    /// @notice A room not settled this long after its pot opened can't hold anyone's money.
+    uint64 public constant TIMEOUT = 3 days;
 
     SnitchRooms public immutable rooms;
     IERC7984 public immutable token;
@@ -30,12 +36,15 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
 
     mapping(uint256 room => Pot pot) public pots;
     mapping(uint256 room => mapping(uint8 slot => ebool ok)) internal _paid;
+    /// @notice Who paid each slot's buy-in.
+    mapping(uint256 room => mapping(uint8 slot => address who)) public payerOf;
 
     event PotOpened(uint256 indexed room, uint64 buyIn);
     event Paid(uint256 indexed room, uint8 slot, address indexed payer, bytes32 ok);
     event Confirmed(uint256 indexed room, uint8 slot, bool ok);
     event Claimed(uint256 indexed room, uint8 slot, address indexed to, uint64 amount);
     event Raked(uint256 indexed room, uint64 amount);
+    event Refunded(uint256 indexed room, uint8 slot, address indexed to, uint64 amount);
 
     error NotHost();
     error NoPot();
@@ -47,6 +56,7 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
     error NothingToClaim();
     error BadBuyIn();
     error PaymentsPending();
+    error NoRefund();
 
     constructor(SnitchRooms rooms_, IERC7984 token_, address treasury_) {
         rooms = rooms_;
@@ -62,6 +72,7 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
         if (pots[id].buyIn != 0) revert PotExists();
         if (buyIn == 0) revert BadBuyIn();
         pots[id].buyIn = buyIn;
+        pots[id].openedAt = uint64(block.timestamp);
         emit PotOpened(id, buyIn);
     }
 
@@ -73,7 +84,11 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
         if (r.stage != SnitchRooms.Stage.Open) revert WrongStage();
         uint8 slot = _slot(id, r, msg.sender);
         uint16 bit = uint16(1) << slot;
-        if ((p.paidMask | p.pendingMask) & bit != 0) revert AlreadyPaid();
+        if ((p.paidMask | p.pendingMask) & bit != 0 && payerOf[id][slot] == msg.sender) revert AlreadyPaid();
+        if (p.pendingMask & bit != 0) revert PaymentsPending();
+        // the seat changed hands: the last payer gets their buy-in back, then this one pays
+        if (p.paidMask & bit != 0) _refund(id, p, slot);
+        payerOf[id][slot] = msg.sender;
 
         euint64 want = FHE.asEuint64(p.buyIn);
         FHE.allowTransient(want, address(token));
@@ -113,16 +128,33 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
         uint8 slot = _slot(id, r, msg.sender);
         uint16 bit = uint16(1) << slot;
         (uint64 share, uint16 takers) = _share(id, r, p);
-        if (takers & bit == 0 || p.claimedMask & bit != 0 || share == 0) revert NothingToClaim();
+        if (payerOf[id][slot] != msg.sender || takers & bit == 0 || p.claimedMask & bit != 0 || share == 0) revert NothingToClaim();
         p.claimedMask |= bit;
         if (!p.raked) {
             p.raked = true;
-            uint64 rake = _rake(p);
+            uint64 rake = _rake(_held(id, r, p), p.buyIn);
             if (rake != 0) _send(treasury, rake);
             emit Raked(id, rake);
         }
         _send(msg.sender, share);
         emit Claimed(id, slot, msg.sender, share);
+    }
+
+    /// @notice Takes a buy-in back in full: before the room starts, after leaving the seat it paid for, or once
+    ///         the room has gone `TIMEOUT` without settling.
+    function refund(uint256 id) external nonReentrant {
+        Pot storage p = pots[id];
+        if (p.buyIn == 0) revert NoPot();
+        (bool can, uint8 slot) = _refundable(id, p, msg.sender);
+        if (!can) revert NoRefund();
+        _refund(id, p, slot);
+    }
+
+    /// @notice Whether `who` can take a buy-in back now, and from which slot.
+    function refundable(uint256 id, address who) external view returns (bool can, uint8 slot) {
+        Pot storage p = pots[id];
+        if (p.buyIn == 0) return (false, 0);
+        return _refundable(id, p, who);
     }
 
     /// @notice `takers` is a slot mask. Zeros until settled.
@@ -143,12 +175,43 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
         return seat;
     }
 
-    function _pool(Pot storage p) internal view returns (uint256) {
-        return uint256(p.buyIn) * _popcount(p.paidMask);
+    /// @dev Paid slots still held by the person who paid them: only these are in the pot.
+    function _held(uint256 id, SnitchRooms.RoomView memory r, Pot storage p) internal view returns (uint16 held) {
+        for (uint8 i = 0; i <= HOST; i++) {
+            uint16 bit = uint16(1) << i;
+            if (p.paidMask & bit == 0) continue;
+            address holder = i == HOST ? r.host : (i < r.crew ? r.seats[i] : address(0));
+            if (holder != address(0) && holder == payerOf[id][i]) held |= bit;
+        }
     }
 
-    function _rake(Pot storage p) internal view returns (uint64) {
-        return uint64((_pool(p) * RAKE_BPS) / 10_000);
+    function _refundable(uint256 id, Pot storage p, address who) internal view returns (bool, uint8) {
+        SnitchRooms.RoomView memory r = rooms.roomOf(id);
+        uint16 held = _held(id, r, p);
+        bool timedOut = r.stage != SnitchRooms.Stage.Settled && block.timestamp > p.openedAt + TIMEOUT;
+        for (uint8 i = 0; i <= HOST; i++) {
+            uint16 bit = uint16(1) << i;
+            if (p.paidMask & bit == 0 || p.claimedMask & bit != 0 || payerOf[id][i] != who) continue;
+            if (r.stage == SnitchRooms.Stage.Open || held & bit == 0 || timedOut) return (true, i);
+        }
+        return (false, 0);
+    }
+
+    function _refund(uint256 id, Pot storage p, uint8 slot) internal {
+        uint16 bit = uint16(1) << slot;
+        address to = payerOf[id][slot];
+        p.paidMask &= ~bit;
+        delete payerOf[id][slot];
+        _send(to, p.buyIn);
+        emit Refunded(id, slot, to, p.buyIn);
+    }
+
+    function _pool(uint16 held, uint64 buyIn) internal pure returns (uint256) {
+        return uint256(buyIn) * _popcount(held);
+    }
+
+    function _rake(uint16 held, uint64 buyIn) internal pure returns (uint64) {
+        return uint64((_pool(held, buyIn) * RAKE_BPS) / 10_000);
     }
 
     function _share(uint256 id, SnitchRooms.RoomView memory r, Pot storage p) internal view returns (uint64, uint16) {
@@ -161,11 +224,12 @@ contract SnitchPots is ZamaEthereumConfig, ReentrancyGuard {
             for (uint8 i = 0; i < r.crew && i < HOST; i++)
                 if (r.seats[i] != address(0) && i != res.snitch) winners |= uint16(1) << i;
         }
-        uint16 takers = winners & p.paidMask;
-        if (takers == 0) takers = p.paidMask; // refund
+        uint16 held = _held(id, r, p);
+        uint16 takers = winners & held;
+        if (takers == 0) takers = held; // nobody who won paid: the payers get it back, minus the rake
         uint8 n = _popcount(takers);
         if (n == 0) return (0, 0);
-        return (uint64((_pool(p) - _rake(p)) / n), takers);
+        return (uint64((_pool(held, p.buyIn) - _rake(held, p.buyIn)) / n), takers);
     }
 
     function _send(address to, uint64 amount) internal {

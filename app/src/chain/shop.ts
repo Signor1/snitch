@@ -123,7 +123,7 @@ export interface PotState {
 }
 
 export async function potOf(w: Wallet, room: number): Promise<PotState> {
-  const p = await read<readonly [bigint, number, number, number, boolean]>(w, POTS, potsAbi as Abi, "pots", [BigInt(room)]);
+  const p = await read<readonly [bigint, number, number, number, boolean, bigint]>(w, POTS, potsAbi as Abi, "pots", [BigInt(room)]);
   return { buyIn: num(p[0]), paidMask: num(p[1]), pendingMask: num(p[2]), claimedMask: num(p[3]) };
 }
 
@@ -153,3 +153,14 @@ export async function potShare(w: Wallet, room: number) {
 
 export const claimPot = (w: Wallet, room: number, on: OnPhase = quiet) => moverFor(w).send(POTS, potsAbi as Abi, "claim", [BigInt(room)], on);
 export const slotOf = (seat?: number) => seat ?? HOST_SLOT;
+
+/** Who paid a slot's buy-in (zero address: nobody). */
+export const potPayer = (w: Wallet, room: number, slot: number) => read<Address>(w, POTS, potsAbi as Abi, "payerOf", [BigInt(room), slot]);
+
+/** Whether this wallet can take a buy-in back now: before the start, after leaving its seat, or after the timeout. */
+export async function potRefundable(w: Wallet, room: number) {
+  const [can, slot] = await read<readonly [boolean, number]>(w, POTS, potsAbi as Abi, "refundable", [BigInt(room), w.address]);
+  return { can, slot: num(slot) };
+}
+
+export const refundPot = (w: Wallet, room: number, on: OnPhase = quiet) => moverFor(w).send(POTS, potsAbi as Abi, "refund", [BigInt(room)], on);

@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { Button, Ritual } from "../components/ui";
-import { USD, claimPot, dollars, openPot, payPot, potOf, potShare, slotOf, type PotState } from "../chain/shop";
+import { USD, claimPot, dollars, openPot, payPot, potOf, potPayer, potRefundable, potShare, refundPot, slotOf, type PotState } from "../chain/shop";
 import { useChain } from "../chain/store";
 import type { Phase } from "../game/engine";
 import { audio } from "../fx/audio";
@@ -23,6 +23,9 @@ export function PotPanel() {
   const [note, setNote] = useState<{ good: boolean; text: string }>();
   const [tick, setTick] = useState(0);
   const [settled, setSettled] = useState(false);
+  // the seat's buy-in only counts as mine if I paid it (a seat can change hands before the start)
+  const [payer, setPayer] = useState<string>();
+  const [refund, setRefund] = useState(false);
 
   useEffect(() => {
     if (!w || !r.chain || !id) return;
@@ -30,11 +33,14 @@ export function PotPanel() {
     const read = async () => {
       try {
         const { readRoom, ROOM } = await import("../chain/rooms");
-        const [p, room] = await Promise.all([potOf(w, id), readRoom(w, id)]);
+        const mySlot = slotOf(r.host ? undefined : r.mySeat);
+        const [p, room, who, back] = await Promise.all([potOf(w, id), readRoom(w, id), potPayer(w, id, mySlot), potRefundable(w, id)]);
         const done = room.stage === ROOM.Settled;
         const s = done ? await potShare(w, id) : undefined;
         if (!live) return;
         setPot(p);
+        setPayer(who.toLowerCase());
+        setRefund(back.can);
         setSettled(done);
         setShare(s);
       } catch {
@@ -47,13 +53,14 @@ export function PotPanel() {
       live = false;
       clearInterval(t);
     };
-  }, [w, r.chain, id, tick]);
+  }, [w, r.chain, r.host, r.mySeat, id, tick]);
 
   if (!r.chain || !w) return null;
   const slot = slotOf(r.host ? undefined : r.mySeat);
   const bit = 1 << slot;
-  const paid = !!pot && (pot.paidMask & bit) !== 0;
-  const pending = !!pot && (pot.pendingMask & bit) !== 0;
+  const iPaid = payer === w.address.toLowerCase();
+  const paid = !!pot && iPaid && (pot.paidMask & bit) !== 0;
+  const pending = !!pot && iPaid && (pot.pendingMask & bit) !== 0;
   const claimed = !!pot && (pot.claimedMask & bit) !== 0;
   const payers = pot ? popcount(pot.paidMask) : 0;
   const canPay = !r.started && (r.host || r.mySeat !== undefined) && !paid;
@@ -117,6 +124,14 @@ export function PotPanel() {
           )}
           {paid && <p className="eyebrow mt-3 text-cyan">You're in</p>}
         </>
+      )}
+      {refund && !busy && (
+        <button
+          onClick={() => void run("Taking your buy-in back", (on) => refundPot(w, id, on), "Your buy-in is back in your wallet, in full.")}
+          className="mt-3 h-11 w-full rounded-md text-sm text-mist-dim underline-offset-4 hover:text-mist hover:underline"
+        >
+          {r.started ? "This table never finished. Take your buy-in back" : "Take my buy-in back"}
+        </button>
       )}
       {busy && (
         <div className="mt-3 flex justify-center">

@@ -114,7 +114,10 @@ numbers). Rules are flags, all drawn with FHE randomness and kept encrypted:
 **The reveal (v3).** `walkAway` makes five values public, and `settle` checks the KMS proof against them in this
 order: `payout, snitch, heat, skimmer, second`, i.e. `clears = abi.encode(uint32, uint8, uint8, uint8, uint8)`.
 255 (`NO_SNITCH`) stands for a role that does not exist: no skimmer, no second snitch, or (outside man) nobody at the
-table. "Nobody" is computed (`x OR 255`), not a plain constant, so it is an ordinary ciphertext the KMS can sign.
+table. "Nobody" is computed (`x OR 255`) from the draw. (A plain constant would work too: a run that walks away
+before its first job reveals `heat` as the constant `0`, and that settles on Sepolia with a real KMS proof, checked
+2026-12-13. The code comment in `start` saying otherwise is wrong; it stays as deployed so the source matches the
+verified contract.)
 
 ## The shop (Sepolia: `SnitchPass`, `SnitchWardrobe`, `SnitchPots`)
 Money is a confidential dollar: Zama's `cUSDTMock` (ERC-7984, 6 decimals) from the protocol registry, which wraps

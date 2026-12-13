@@ -155,8 +155,8 @@ STORY.md               the full script
 
 Honest edges of the current contracts, found in review. None of them reveals an encrypted value.
 
+- **Room pots** (v2): a buy-in belongs to whoever paid it and only counts while they hold their seat. Payers can take it back in full before the room starts, after leaving, or if the room isn't settled within three days, so no host can lock anyone's money.
 - **Scores are best-of.** Starting a chapter again replaces an unfinished run, and the record keeps your best settled result. You still never see the snitch: a restart just draws a new one.
-- **Room pots follow the seat.** A buy-in is tied to the seat that paid; leaving an open room after paying gives up that share. Only the host can start or end a room.
 - **One person, one seat.** A host could sit a second wallet at their own table. Roles are private per address, not per person.
 - **The save is public.** `SnitchProfile` (names, looks, practice stars) is self-reported and readable by anyone; the game's secrets live only in `Snitch`.
 
@@ -168,7 +168,7 @@ Honest edges of the current contracts, found in review. None of them reveals an 
 | SnitchRooms | [`0xE834cDE9324fEB2093E3f37a2D9fff84e53302F3`](https://sepolia.etherscan.io/address/0xE834cDE9324fEB2093E3f37a2D9fff84e53302F3#code) |
 | SnitchPass | [`0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3`](https://sepolia.etherscan.io/address/0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3#code) |
 | SnitchWardrobe | [`0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a`](https://sepolia.etherscan.io/address/0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a#code) |
-| SnitchPots | [`0xba1A7644f68820D39Ea0569fdF6D1A7a297e1c96`](https://sepolia.etherscan.io/address/0xba1A7644f68820D39Ea0569fdF6D1A7a297e1c96#code) |
+| SnitchPots | [`0x39CF0929B87c111e3566CC895b5dFe37c27b3020`](https://sepolia.etherscan.io/address/0x39CF0929B87c111e3566CC895b5dFe37c27b3020#code) |
 | SnitchProfile | [`0xaAb095021a4644fA81096ceAd26ED484aD855B24`](https://sepolia.etherscan.io/address/0xaAb095021a4644fA81096ceAd26ED484aD855B24#code) |
 | cUSDTMock (Zama) | [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491) |
 

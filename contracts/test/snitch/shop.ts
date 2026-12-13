@@ -195,4 +195,86 @@ describe("Snitch shop: pass, wardrobe, pots", function () {
     }
     expect(await balance(owner)).to.eq(rake); // the treasury, once
   });
+
+  // pays from `who` and confirms with a public decryption proof, like the app does
+  async function payIn(id: bigint, who: HardhatEthersSigner, slot: number) {
+    await tx(pots.connect(who).pay(id, { gasLimit: GAS }));
+    const dec = await fhevm.publicDecrypt([await pots.paidOk(id, slot)]);
+    await tx(pots.confirm(id, slot, dec.abiEncodedClearValues, dec.decryptionProof));
+  }
+  async function settleRoom(id: bigint) {
+    await tx(rooms.connect(alice).walkAway(id, { gasLimit: GAS }));
+    const dec = await fhevm.publicDecrypt([...(await rooms.revealHandles(id))]);
+    await tx(rooms.settle(id, dec.abiEncodedClearValues, dec.decryptionProof, { gasLimit: GAS }));
+  }
+
+  it("Pots: a buy-in belongs to the payer: leaving gets it back, the next player in the seat pays their own, and an empty paid seat takes no share", async () => {
+    const BUY = 2 * USD;
+    await tx(rooms.connect(alice).createRoom(1, 0));
+    const id = await rooms.roomCount();
+    await tx(pots.connect(alice).open(id, BUY));
+    const potAddr = await pots.getAddress();
+    for (const who of [alice, bob, carol, dave]) await fund(who, 10 * USD, potAddr);
+
+    await tx(rooms.connect(bob).join(id, 0));
+    await tx(rooms.connect(carol).join(id, 1));
+    await payIn(id, alice, 15);
+    await payIn(id, bob, 0);
+    await payIn(id, carol, 1);
+    expect(await pots.payerOf(id, 0)).to.eq(bob.address);
+
+    // bob leaves; dave takes seat 0 and pays: bob's buy-in goes straight back to him
+    await tx(rooms.connect(bob).leave(id));
+    expect((await pots.refundable(id, bob.address))[0]).to.eq(true);
+    await tx(rooms.connect(dave).join(id, 0));
+    await payIn(id, dave, 0);
+    expect(await pots.payerOf(id, 0)).to.eq(dave.address);
+    expect(await balance(bob)).to.eq(10 * USD);
+    await expect(pots.connect(bob).refund(id, { gasLimit: GAS })).to.be.revertedWithCustomError(pots, "NoRefund");
+
+    // carol leaves without asking for her money: her slot is out of the pot, and she can still take it back later
+    await tx(rooms.connect(carol).leave(id));
+    await tx(rooms.connect(alice).startRoom(id, { gasLimit: GAS }));
+    await settleRoom(id);
+
+    const [share, takers] = await pots.shareOf(id);
+    expect((Number(takers) >> 1) & 1).to.eq(0); // carol's empty seat takes nothing
+    const held = 2; // alice and dave
+    expect(Number(share) * Number((BigInt(takers).toString(2).match(/1/g) ?? []).length)).to.be.lte(held * BUY);
+    await tx(pots.connect(carol).refund(id, { gasLimit: GAS }));
+    expect(await balance(carol)).to.eq(10 * USD);
+    await expect(pots.connect(carol).claim(id, { gasLimit: GAS })).to.be.revertedWithCustomError(pots, "NotAtTable");
+  });
+
+  it("Pots: nobody's money gets stuck: payers can back out before the start, and everyone gets it back if the room never settles", async () => {
+    const BUY = 3 * USD;
+    await tx(rooms.connect(alice).createRoom(1, 0));
+    const id = await rooms.roomCount();
+    await tx(pots.connect(alice).open(id, BUY));
+    const potAddr = await pots.getAddress();
+    for (const who of [alice, bob]) await fund(who, 10 * USD, potAddr);
+    await tx(rooms.connect(bob).join(id, 0));
+
+    // before the start, a payer can change their mind and pay again
+    await payIn(id, bob, 0);
+    await tx(pots.connect(bob).refund(id, { gasLimit: GAS }));
+    expect(await balance(bob)).to.eq(10 * USD);
+    await payIn(id, bob, 0);
+    await payIn(id, alice, 15);
+
+    // the host starts and then walks off: no refund while the room is live
+    await tx(rooms.connect(alice).startRoom(id, { gasLimit: GAS }));
+    await expect(pots.connect(bob).refund(id, { gasLimit: GAS })).to.be.revertedWithCustomError(pots, "NoRefund");
+    await expect(pots.connect(dave).refund(id, { gasLimit: GAS })).to.be.revertedWithCustomError(pots, "NoRefund");
+
+    // ...until the timeout: then every payer takes their full buy-in back
+    await ethers.provider.send("evm_increaseTime", [Number(await pots.TIMEOUT()) + 1]);
+    await ethers.provider.send("evm_mine", []);
+    for (const who of [bob, alice]) {
+      await tx(pots.connect(who).refund(id, { gasLimit: GAS }));
+      await expect(pots.connect(who).refund(id, { gasLimit: GAS })).to.be.revertedWithCustomError(pots, "NoRefund");
+      expect(await balance(who)).to.eq(10 * USD);
+    }
+    expect((await pots.pots(id)).paidMask).to.eq(0n);
+  });
 });
