@@ -112,7 +112,7 @@ function BootScreen() {
                   </p>
                 </motion.div>
               </AnimatePresence>
-              <span className="eyebrow shrink-0 whitespace-nowrap text-mist-dim max-sm:hidden">Build 0.3 · Practice</span>
+              <span className="eyebrow shrink-0 whitespace-nowrap text-mist-dim max-sm:hidden">Live on Ethereum Sepolia · Zama FHEVM</span>
             </div>
 
             <div>
