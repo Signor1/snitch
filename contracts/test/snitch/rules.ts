@@ -136,9 +136,13 @@ describe("Snitch v3 rules", function () {
     const c = ch(4);
     expect(c.rules & RULE.two).to.eq(RULE.two);
     for (let n = 0; n < 2; n++) {
-      await start(4);
+      // Two snitches tip most jobs, so a run can go six jobs without loot (a few percent of runs).
+      // Start over until one lands loot: the doubling check needs a bag to double.
       let bag = 0;
-      for (let i = 0; i < 6 && bag === 0; i++) bag = (await job(4)).bag;
+      for (let tries = 0; tries < 10 && bag === 0; tries++) {
+        await start(4);
+        for (let i = 0; i < 6 && bag === 0; i++) bag = (await job(4)).bag;
+      }
       expect(bag).to.be.gt(0);
       const right: number[] = [];
       let now = bag;

@@ -30,6 +30,8 @@ interface RoomState {
   sealedJob?: number;
   feed: FeedItem[];
   end?: { snitch: number; snitchWon: boolean; payout: number };
+  /** Guest, on-chain: the host went quiet, so this player may end the room and post the reveal. */
+  hostGone?: boolean;
   /** Room lives in SnitchRooms on Sepolia. */
   chain: boolean;
   /** Pending lobby transaction. */
@@ -43,6 +45,8 @@ interface RoomState {
   joinRoom(code: string, name: string): void;
   take(seat: number): void;
   seal(talk: boolean): void;
+  /** Guest, on-chain: end a room whose host went quiet. */
+  endForHost(): void;
   close(): void;
 }
 
@@ -203,6 +207,19 @@ export const useRoom = create<RoomState>((set, get) => {
       set({ ask: undefined, sealedJob: a.job });
     },
 
+    endForHost() {
+      const s = get();
+      if (!s.chain || s.host || s.working) return;
+      set({ working: "The host went quiet. Ending the table and posting the reveal", error: undefined });
+      void (async () => {
+        const w = await wallet();
+        const m = await import("../chain/rooms");
+        await m.endRoom(w, Number(s.code));
+        set({ working: undefined, hostGone: false });
+        await poll();
+      })().catch((e: Error) => set({ working: undefined, error: plainRoom(e) }));
+    },
+
     close() {
       const s = get();
       stopWatch();
@@ -245,7 +262,7 @@ function plainRoom(e: Error) {
 const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
 
 // On-chain rooms have no messages: every screen polls the contract.
-let watching: { id: number; w: Wallet; timer: ReturnType<typeof setInterval>; job?: number; out?: number; ended?: boolean; role?: boolean } | null = null;
+let watching: { id: number; w: Wallet; timer: ReturnType<typeof setInterval>; job?: number; out?: number; ended?: boolean; endedAt?: number; role?: boolean } | null = null;
 let polling = false;
 
 function watch(id: number, w: Wallet) {
@@ -317,8 +334,14 @@ async function poll() {
     at.job = r.job;
     at.out = r.out;
 
+    // The host went quiet mid-run, or walked away and never posted the reveal: a seated player may finish it.
+    const now = Date.now() / 1000;
+    const stalled = (r.stage === m.ROOM.Playing && r.lastMove > 0 && now > r.lastMove + m.HOST_TIMEOUT_S) || (r.stage === m.ROOM.Ended && at.endedAt !== undefined && now > at.endedAt + 120);
+    if (stalled !== !!useRoom.getState().hostGone) useRoom.setState({ hostGone: stalled });
+
     if (r.stage === m.ROOM.Ended && !at.ended) {
       at.ended = true;
+      at.endedAt = now;
       feed("info", "The boss walked away", "The reveal is on its way, with a proof the contract checks.");
     }
     if (r.stage === m.ROOM.Settled) {

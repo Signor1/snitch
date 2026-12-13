@@ -13,6 +13,8 @@ const abi = roomsAbi as Abi;
 export const ROOM = { None: 0, Open: 1, Playing: 2, Ended: 3, Settled: 4 } as const;
 // Must match the contract: after this the boss may resolve without missing words.
 export const SEAL_TIMEOUT_S = 600;
+/** SnitchRooms.HOST_TIMEOUT: after this long without a host move, anyone may end the room. */
+export const HOST_TIMEOUT_S = 1800;
 
 export interface RoomView {
   host: Address;
@@ -32,6 +34,8 @@ export interface RoomView {
   takeBps: number;
   sealedMask: number;
   proposedAt: number;
+  /** The host's last move (unix seconds). */
+  lastMove: number;
 }
 
 const NOBODY = "0x0000000000000000000000000000000000000000";
@@ -62,11 +66,27 @@ export async function readRoom(w: Wallet, id: number, blockNumber?: bigint): Pro
     takeBps: num(v.takeBps),
     sealedMask: num(v.sealedMask),
     proposedAt: num(v.proposedAt),
+    lastMove: num(v.lastMove),
   };
 }
 
 const send = (w: Wallet, fn: string, args: unknown[], on: OnPhase) => moverFor(w).send(ROOMS, abi, fn, args, on);
 const quiet: OnPhase = () => {};
+
+/**
+ * Ends a room for a host who went quiet: walks it away (allowed once the host has been idle for
+ * HOST_TIMEOUT), then posts the reveal with its proof. Settling is open to anyone, so this also finishes
+ * a room the host walked away from but never settled. Idempotent.
+ */
+export async function endRoom(w: Wallet, id: number, on: OnPhase = quiet) {
+  const r = await readRoom(w, id);
+  let seen: bigint | undefined;
+  if (r.stage === ROOM.Playing) seen = (await send(w, "walkAway", [BigInt(id)], on)).blockNumber;
+  const hs = (await within(retry(() => w.pub.readContract({ address: ROOMS, abi, functionName: "revealHandles", args: [BigInt(id)], ...(seen ? { blockNumber: seen } : {}) })), 60_000, "Reading the reveal")) as Hex[];
+  on("decrypting");
+  const pub = await revealFor(w, hs);
+  if ((await readRoom(w, id)).stage !== ROOM.Settled) await send(w, "settle", [BigInt(id), pub.abiEncodedClearValues, pub.decryptionProof], on);
+}
 
 /** Returns the room id, which is also the invite code. */
 export async function openRoom(w: Wallet, chapter: number, difficulty: Difficulty, on: OnPhase = quiet): Promise<number> {

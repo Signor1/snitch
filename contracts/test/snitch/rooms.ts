@@ -764,6 +764,29 @@ describe("SnitchRooms", function () {
     expect(crewWon).to.eq(true);
   });
 
+  it("a host who goes quiet can't hold the room: after HOST_TIMEOUT anyone may walk it away, and every host move resets the clock", async () => {
+    const { id } = await knownRoom(0);
+    const wait = async (s: number) => {
+      await ethers.provider.send("evm_increaseTime", [s]);
+      await ethers.provider.send("evm_mine", []);
+    };
+    const T = Number(await k.HOST_TIMEOUT());
+    const outsider = friends[friends.length - 1];
+    // before the timeout only the host may end it
+    await wait(T - 60);
+    await expect(k.connect(outsider).walkAway(id)).to.be.revertedWithCustomError(k, "NotHost");
+    // a host move keeps the room alive for another full timeout
+    await send(k.tail(id, 0, { gasLimit: GAS }), "tail");
+    expect((await k.roomOf(id)).lastMove).to.be.gt(0n);
+    await wait(T - 60);
+    await expect(k.connect(outsider).walkAway(id)).to.be.revertedWithCustomError(k, "NotHost");
+    // then the host goes quiet: anyone ends the room, and it settles as usual
+    await wait(120);
+    await send(k.connect(outsider).walkAway(id, { gasLimit: GAS }), "walkAway (host gone)");
+    const r = await settle(id);
+    expect(r.payout).to.eq(0);
+  });
+
   it("the win rule: 40% of the chapter total (before the multiplier) decides; a computer snitch's win credits nobody", async () => {
     // Made (x2), computer seats, one job: bag <= 1,500 of 38,000, so the snitch side wins
     const id = await room(1, 1, []);

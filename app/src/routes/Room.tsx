@@ -209,6 +209,15 @@ function FriendView() {
         </AnimatePresence>
 
         <PotPanel />
+        {r.hostGone && !r.end && (
+          <div className="panel mt-4 rounded-lg p-5">
+            <p className="eyebrow text-heat">The boss went quiet</p>
+            <p className="mt-1 text-sm text-mist-dim">Nobody has to wait for them. End the table: the snitch is revealed with Zama's proof, and the pot pays out as usual.</p>
+            <button onClick={r.endForHost} disabled={!!r.working} className="mt-3 h-11 w-full rounded-md bg-cyan font-semibold text-ink disabled:opacity-60">
+              {r.working ? "Ending the table…" : "End the table"}
+            </button>
+          </div>
+        )}
         {r.end && (
           <div className={clsx("panel mt-4 rounded-lg p-5 text-center", r.end.snitchWon ? "!border-heat/60" : "!border-cyan/60")}>
             <p className="eyebrow text-mist-faint">It's over</p>

@@ -30,7 +30,7 @@ No `require`, `revert` or event depends on an encrypted value, so even a failed 
 
 - **Randomness is on-chain.** The snitch, the second snitch, the skimmer, the outside man and every job's luck come from `FHE.randEuint*` inside the transaction. Nobody, including the deployer, chooses or sees them. Statistical tests check the draws (`test/snitch/snitch.ts`: "the snitch is spread", "the rung sets the bad-luck rate").
 - **Results are proven.** A value only becomes public through `makePubliclyDecryptable`, and `settle` accepts it back only with Zama's KMS proof, checked against the stored handles in a fixed order. Forged values, a swapped order, a subset, another run's proof and an empty proof are all rejected (tested), and a run settles once.
-- **Anyone can settle.** `settle` is permissionless: any relayer can post the proof, and nobody can post a different result.
+- **Anyone can settle, and nobody can stall.** `settle` is permissionless: any relayer can post the proof, and nobody can post a different result. A room whose host goes 30 minutes without a move can be ended by anyone (`HOST_TIMEOUT`); the reveal and the pot then work as usual. Buy-ins come back in full if a room isn't settled within three days.
 - **Anyone can check.** The [proof page](#check-it-yourself) re-runs the checks in your browser, including Zama's `KMSVerifier` signature check.
 - **Re-rolls are public.** Restarting a run draws a new snitch; the contract counts every run started, and the record shows runs dropped without settling.
 
@@ -192,7 +192,6 @@ Honest edges of the current contracts, found in review. None of them reveals an 
 
 - **Room pots** (v2): a buy-in belongs to whoever paid it and only counts while they hold their seat. Payers can take it back in full before the room starts, after leaving, or if the room isn't settled within three days, so no host can lock anyone's money.
 - **Scores are best-of.** Starting a chapter again replaces an unfinished run, and the record keeps your best settled result. You still never see the snitch: a restart just draws a new one.
-- **The host runs a room.** Only the host can resolve jobs and end a room; a host who disappears stalls it. Buy-ins still come back after three days.
 - **One person, one seat.** A host could sit a second wallet at their own table. Roles are private per address, not per person.
 - **The save is public.** `SnitchProfile` (names, looks, practice stars) is self-reported and readable by anyone; the game's secrets live only in `Snitch`.
 
@@ -201,10 +200,10 @@ Honest edges of the current contracts, found in review. None of them reveals an 
 | Contract | Address |
 |---|---|
 | Snitch | [`0x783b0Fffe2162E7d558963A0DEB8526de4fDB5A0`](https://sepolia.etherscan.io/address/0x783b0Fffe2162E7d558963A0DEB8526de4fDB5A0#code) |
-| SnitchRooms | [`0xE834cDE9324fEB2093E3f37a2D9fff84e53302F3`](https://sepolia.etherscan.io/address/0xE834cDE9324fEB2093E3f37a2D9fff84e53302F3#code) |
+| SnitchRooms | [`0x42afc1023014bA47c97f2CF28E2eee156BeaE3EB`](https://sepolia.etherscan.io/address/0x42afc1023014bA47c97f2CF28E2eee156BeaE3EB#code) |
 | SnitchPass | [`0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3`](https://sepolia.etherscan.io/address/0x6970c6E0806F54FfF0b80dBfF63914E67f2c18e3#code) |
 | SnitchWardrobe | [`0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a`](https://sepolia.etherscan.io/address/0x9E6a9e46Af57a8ae46DdbaFd1779F040cF9c914a#code) |
-| SnitchPots | [`0x39CF0929B87c111e3566CC895b5dFe37c27b3020`](https://sepolia.etherscan.io/address/0x39CF0929B87c111e3566CC895b5dFe37c27b3020#code) |
+| SnitchPots | [`0x34bC1a2dF9ADfcdc68a55F298D215D4D1DeBaA88`](https://sepolia.etherscan.io/address/0x34bC1a2dF9ADfcdc68a55F298D215D4D1DeBaA88#code) |
 | SnitchProfile | [`0xaAb095021a4644fA81096ceAd26ED484aD855B24`](https://sepolia.etherscan.io/address/0xaAb095021a4644fA81096ceAd26ED484aD855B24#code) |
 | cUSDTMock (Zama) | [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491) |
 
