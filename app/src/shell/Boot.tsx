@@ -6,8 +6,10 @@ import { Logo, Mark } from "../brand/Mark";
 import { audio } from "../fx/audio";
 
 /** started = past the loading and title screens. The tap lands straight on the menu; the intro is one of its items. */
+// Pages people reach from a shared link open straight away; the title screen is for the game itself.
+const DIRECT = /^\/(about|record|verify)(\/|$)/;
 export const useBoot = create<{ started: boolean; start(): void }>((set) => ({
-  started: false,
+  started: DIRECT.test(location.pathname),
   start: () => set({ started: true }),
 }));
 

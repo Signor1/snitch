@@ -22,6 +22,13 @@ const rpc = () =>
 
 export const publicClient = () => createPublicClient({ chain: sepolia, transport: rpc() }) as PublicClient;
 
+// Event history (the record, proof checks) needs a node that keeps old logs: some free nodes prune them.
+export const logsClient = () =>
+  createPublicClient({
+    chain: sepolia,
+    transport: fallback([...(RPC ? [http(RPC, { timeout: 20_000 })] : []), http("https://sepolia.gateway.tenderly.co", { timeout: 20_000 }), http(undefined, { timeout: 20_000 }), http("https://ethereum-sepolia-rpc.publicnode.com", { timeout: 20_000 })], { retryCount: 1 }),
+  }) as PublicClient;
+
 function gameKey(): `0x${string}` {
   try {
     const k = localStorage.getItem(KEY);

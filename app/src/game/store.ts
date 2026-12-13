@@ -63,6 +63,8 @@ export interface Note {
 }
 
 export interface Ending extends Reveal {
+  /** The on-chain run number, for the proof check. */
+  run?: number;
   stars: number;
   raided: boolean;
   caught: boolean;
@@ -579,6 +581,7 @@ export const useSnitch = create<State>((set, get) => {
       const progress = side ? get().progress : { ...get().progress, [s.chapter.id]: { stars: Math.max(prev.stars, stars), best: Math.max(prev.best, r.payout) } };
       if (!side) save("snitch:progress", progress);
       if (best) set({ newBest: true });
+      const chainRun = s.onChain ? ticket?.run : undefined;
       if (ticket) {
         try {
           localStorage.removeItem(snapKey(ticket.address));
@@ -588,7 +591,7 @@ export const useSnitch = create<State>((set, get) => {
         ticket = null;
       }
       audio.setScene("reveal");
-      set({ busy: null, phase: undefined, status: "ended", progress, ending: { ...r, stars, raided, caught: s.caught }, cue: { name: "reveal", at: now(), member: r.snitch } });
+      set({ busy: null, phase: undefined, status: "ended", progress, ending: { ...r, stars, raided, caught: s.caught, run: chainRun }, cue: { name: "reveal", at: now(), member: r.snitch } });
       haptics.reveal();
     },
 

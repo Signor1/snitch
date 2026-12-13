@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Star } from "lucide-react";
+import { ShieldCheck, Star } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -114,9 +114,15 @@ function Runs({ runs }: { runs: SettledRun[] }) {
             <p className="mt-1 text-sm text-mist-dim">
               {who}. {r.heat >= 3 ? "Busted: the loot was lost." : `Loot ${money(r.bag)}, paid ${money(r.payout)}.`}
             </p>
-            <a href={txLink(r.tx)} target="_blank" rel="noreferrer" className="num mt-2 inline-block text-sm text-cyan hover:underline">
-              Settled with proof · {short(r.tx)}
-            </a>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link to={`/verify/${r.player}/${r.run}`} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cyan/[0.12] px-3 text-sm font-semibold text-cyan hover:bg-cyan/[0.2]">
+                <ShieldCheck className="size-4" aria-hidden />
+                Check it yourself
+              </Link>
+              <a href={txLink(r.tx)} target="_blank" rel="noreferrer" className="num text-sm text-mist-dim hover:text-cyan hover:underline">
+                Settled with proof · {short(r.tx)}
+              </a>
+            </div>
           </li>
         );
       })}

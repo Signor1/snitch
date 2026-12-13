@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { LockOpen } from "lucide-react";
+import { LockOpen, ShieldCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, money } from "../components/ui";
@@ -9,6 +9,7 @@ import { useSnitch } from "../game/store";
 import { useChain } from "../chain/store";
 import { isSideMode } from "../game/modes";
 import { shareCard } from "./shareCard";
+import { ProofCheck } from "./ProofCheck";
 
 function StarRow({ n }: { n: number }) {
   useEffect(() => {
@@ -43,6 +44,20 @@ export function Ending() {
   const address = useChain((s) => s.wallet?.address);
   const side = isSideMode(chapter.id);
   const [shared, setShared] = useState<string>();
+  const [checking, setChecking] = useState(false);
+  const wallet = useChain((s) => s.wallet);
+  useEffect(() => {
+    if (!checking) return;
+    // caught first, so Esc closes this and doesn't also open the pause menu
+    const close = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.stopPropagation();
+      setChecking(false);
+    };
+    window.addEventListener("keydown", close, { capture: true });
+    return () => window.removeEventListener("keydown", close, { capture: true });
+  }, [checking]);
+  const proofLink = onChain && address ? `${location.origin}/verify/${address}${e.run !== undefined ? `/${e.run}` : ""}` : undefined;
   const share = async () => {
     audio.select();
     const r = await shareCard({
@@ -53,12 +68,13 @@ export function Ending() {
       stars: e.stars,
       snitch: nobody ? "Nobody at the table" : `The snitch: ${names.join(" & ")}`,
       onChain,
-      link: onChain && address ? `${location.origin}/record/${address}` : undefined,
+      link: proofLink,
     }).catch(() => undefined);
     setShared(r === "saved" ? "Card saved, text copied." : r === "shared" ? "Shared." : "Couldn't make the card.");
   };
 
   return (
+    <>
     <motion.div className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6" initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 26, delay: 1.2 }}>
       <div className="panel mx-auto w-full max-w-md rounded-lg p-6 text-center">
         <p className="eyebrow text-heat">{nobody ? "Nobody at your table" : e.caught ? "You caught them" : names.length > 1 ? "The snitches were" : "The snitch was"}</p>
@@ -88,16 +104,15 @@ export function Ending() {
           <LockOpen className="mt-0.5 size-4 shrink-0 text-cyan" aria-hidden />
           <span>
           {!onChain ? "Practice table: same rules as the contract, but the snitch was kept in your browser." : "The snitch was sealed on-chain before your first move. This reveal comes with Zama's proof: nobody could change it."}
-          {onChain && address && (
-            <>
-              {" "}
-              <button onClick={() => nav(`/record/${address}`)} className="text-cyan underline-offset-2 hover:underline">
-                See it on the record
-              </button>
-            </>
-          )}
+
           </span>
         </p>
+        {onChain && address && (
+          <button onClick={() => (audio.select(), setChecking(true))} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-cyan/50 bg-cyan/[0.08] font-semibold text-cyan hover:bg-cyan/[0.15]">
+            <ShieldCheck className="size-5" aria-hidden />
+            Check it yourself
+          </button>
+        )}
         <button onClick={() => void share()} className="mt-2 h-11 px-3 text-base text-mist underline-offset-4 hover:text-cyan hover:underline">
           {shared ?? "Share this run"}
         </button>
@@ -117,5 +132,32 @@ export function Ending() {
         </div>
       </div>
     </motion.div>
+    {checking && address && (
+      <div role="dialog" aria-modal="true" aria-label="Check it yourself" className="pointer-events-auto fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink/80 p-4 backdrop-blur-sm" onClick={(ev) => ev.target === ev.currentTarget && setChecking(false)}>
+        <div className="panel w-full max-w-md rounded-lg p-5">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div>
+              <p className="eyebrow text-mist-dim">Proof check</p>
+              <h2 className="display-soft text-xl text-mist">Check it yourself</h2>
+            </div>
+            <button onClick={() => setChecking(false)} aria-label="Close" className="grid size-10 place-items-center rounded-md text-mist-dim hover:bg-white/[0.08] hover:text-mist">
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          <ProofCheck player={address} run={e.run} wallet={wallet} />
+          <div className="mt-4 flex gap-2 text-sm">
+            <button onClick={() => nav(`/record/${address}`)} className="rounded-md bg-white/[0.06] px-4 py-2 text-mist hover:bg-white/[0.1]">
+              All my runs
+            </button>
+            {proofLink && (
+              <button onClick={() => void navigator.clipboard?.writeText(proofLink).then(() => setShared("Proof link copied."))} className="rounded-md bg-white/[0.06] px-4 py-2 text-mist hover:bg-white/[0.1]">
+                Copy proof link
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

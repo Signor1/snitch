@@ -25,6 +25,8 @@ function titleFor(path: string): string {
       return `Table ${second?.toUpperCase() ?? ""} · ${BRAND}`;
     case "about":
       return `About · ${BRAND}, the heist game nobody can cheat`;
+    case "verify":
+      return `Proof check · ${BRAND}`;
     case "shop":
       return `Shop · ${BRAND}`;
     case "record":

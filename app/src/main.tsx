@@ -29,6 +29,7 @@ const screens = {
   About: () => import("./routes/About"),
   Shop: () => import("./routes/Shop"),
   Record: () => import("./routes/Record"),
+  Verify: () => import("./routes/Verify"),
 };
 const City = lazy(screens.City);
 const Identity = lazy(screens.Identity);
@@ -40,6 +41,7 @@ const Room = lazy(screens.Room);
 const About = lazy(screens.About);
 const Shop = lazy(screens.Shop);
 const Record = lazy(screens.Record);
+const Verify = lazy(screens.Verify);
 
 // Fetch every screen while the player is still on the title, so a menu tap never waits on the network.
 const idle = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
@@ -73,6 +75,9 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/shop" element={<Shop />} />
               <Route path="/record" element={<Record />} />
               <Route path="/record/:address" element={<Record />} />
+              <Route path="/verify" element={<Verify />} />
+              <Route path="/verify/:address" element={<Verify />} />
+              <Route path="/verify/:address/:run" element={<Verify />} />
               {import.meta.env.DEV && <Route path="/lab" element={<Lab />} />}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
