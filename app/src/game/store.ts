@@ -213,6 +213,7 @@ function plain(e: Error) {
   if (/user rejected|denied/i.test(m)) return "You cancelled it in your wallet. Try again when you're ready.";
   if (/insufficient funds/i.test(m)) return "Not enough test ETH for gas. The gas tank tops game wallets up; your own wallet needs Sepolia ETH.";
   if (/gas tank/i.test(m)) return m;
+  if (/was refused/i.test(m)) return "The contract refused that move, so nothing changed. Check the run's state and try again.";
   return "The network didn't answer in time. Your run is safe on-chain: try the move again.";
 }
 

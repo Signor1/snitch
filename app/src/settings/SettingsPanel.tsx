@@ -63,7 +63,7 @@ function AccountFields() {
         <span className={clsx("whitespace-nowrap text-sm", a.cloud === "saved" ? "text-cyan" : "text-mist-dim")}>{CLOUD[a.cloud]}</span>
       </Row>
       {a.kind === "device" && (
-        <Row label="Keep this boss safe" hint="Make a passkey so this boss comes back on your other devices. Your practice progress moves with it.">
+        <Row label="Keep this boss safe" hint="Make a passkey so this boss comes back on your other devices. Your progress moves with it; on-chain runs already played stay with this device's old wallet, which is kept here.">
           <button disabled={!!a.busy || !me} onClick={() => void a.create(me?.boss ?? "Boss")} className="h-11 whitespace-nowrap rounded-md bg-cyan px-5 font-semibold text-ink disabled:opacity-60">
             {a.busy === "create" ? "Waiting…" : "Make a passkey"}
           </button>
