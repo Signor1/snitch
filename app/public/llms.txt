@@ -1,0 +1,26 @@
+# SNITCH
+
+> A heist and social-deduction game on Ethereum Sepolia. One of your crew is a police informant: a smart contract draws them with encrypted randomness on Zama's FHEVM and keeps them encrypted until you walk away, then reveals them with a decryption proof the contract checks. Nobody can see who it is while you play, not even the developer. Free to play, no wallet or gas needed (gasless EIP-7702 + ERC-4337).
+
+Built for the Zama Developer Program, Mainnet Season 5 (Confidential Gaming). Not audited, endorsed or operated by Zama.
+
+## Play
+
+- [Play](https://snitch-bne.pages.dev/): the story starts with a short practice prologue; pick "On Sepolia" on the chapter screen for the on-chain game
+- [About](https://snitch-bne.pages.dev/about): how it works, what stays secret, the contracts
+- [Play with friends](https://snitch-bne.pages.dev/rooms): rooms where each friend's role is encrypted for them alone
+
+## Check it yourself
+
+- [Proof check](https://snitch-bne.pages.dev/verify): re-proves a settled run in the browser from public data (the on-chain draw, the sealed moves, the reveal, Zama's KMS signatures checked by Zama's KMSVerifier contract, and the settled record). Per run: /verify/{player}/{run}
+- [The record](https://snitch-bne.pages.dev/record): every score, written only after the contract checked the decryption proof
+
+## Contracts (Ethereum Sepolia, verified)
+
+- [Snitch](https://sepolia.etherscan.io/address/0x783b0Fffe2162E7d558963A0DEB8526de4fDB5A0#code): solo game, encrypted snitch and results
+- [SnitchRooms](https://sepolia.etherscan.io/address/0xE834cDE9324fEB2093E3f37a2D9fff84e53302F3#code): multiplayer rooms, encrypted roles
+- [SnitchPots](https://sepolia.etherscan.io/address/0x39CF0929B87c111e3566CC895b5dFe37c27b3020#code): room buy-ins in confidential USDT (ERC-7984)
+
+## Source
+
+- [GitHub](https://github.com/Signor1/snitch): contracts, tests, the app, SPEC.md and STORY.md

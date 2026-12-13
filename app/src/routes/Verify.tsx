@@ -17,12 +17,16 @@ export default function Verify() {
   const nav = useNavigate();
   useSceneAudio("city");
 
-  // /verify alone: the latest run anyone settled.
+  // /verify alone: a recent run anyone settled.
   useEffect(() => {
     if (address) return;
     let live = true;
     settledRuns()
-      .then((runs) => live && (runs[0] ? nav(`/verify/${runs[0].player}/${runs[0].run}`, { replace: true }) : setNone(true)))
+      .then((runs) => {
+        // the latest run that paid out shows the most; any settled run will do
+        const pick = runs.find((x) => x.payout > 0) ?? runs[0];
+        if (live) (pick ? nav(`/verify/${pick.player}/${pick.run}`, { replace: true }) : setNone(true));
+      })
       .catch(() => live && setNone(true));
     return () => void (live = false);
   }, [address, nav]);
