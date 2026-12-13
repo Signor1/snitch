@@ -18,8 +18,8 @@ Built for the Zama Developer Program, Mainnet Season 5 (Confidential Gaming). No
 ## Contracts (Ethereum Sepolia, verified)
 
 - [Snitch](https://sepolia.etherscan.io/address/0x783b0Fffe2162E7d558963A0DEB8526de4fDB5A0#code): solo game, encrypted snitch and results
-- [SnitchRooms](https://sepolia.etherscan.io/address/0xE834cDE9324fEB2093E3f37a2D9fff84e53302F3#code): multiplayer rooms, encrypted roles
-- [SnitchPots](https://sepolia.etherscan.io/address/0x39CF0929B87c111e3566CC895b5dFe37c27b3020#code): room buy-ins in confidential USDT (ERC-7984)
+- [SnitchRooms](https://sepolia.etherscan.io/address/0x42afc1023014bA47c97f2CF28E2eee156BeaE3EB#code): multiplayer rooms, encrypted roles
+- [SnitchPots](https://sepolia.etherscan.io/address/0x34bC1a2dF9ADfcdc68a55F298D215D4D1DeBaA88#code): room buy-ins in confidential USDT (ERC-7984)
 
 ## Source
 

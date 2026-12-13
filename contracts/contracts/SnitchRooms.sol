@@ -57,6 +57,7 @@ contract SnitchRooms is ZamaEthereumConfig {
         uint16 humans; // seats held by players, fixed at start
         uint16 out;
         uint64 proposedAt;
+        uint64 lastMove; // the host's last move: after HOST_TIMEOUT anyone may end the room
         address[16] seats;
         ebool[16] mine; // "I am the snitch", per human seat
         euint8 snitch;
@@ -97,6 +98,7 @@ contract SnitchRooms is ZamaEthereumConfig {
         uint16 takeBps;
         uint16 sealedMask;
         uint64 proposedAt;
+        uint64 lastMove;
     }
 
     uint8 public constant MAX_CREW = 16;
@@ -109,6 +111,8 @@ contract SnitchRooms is ZamaEthereumConfig {
     uint16 public constant GREED_STEP_BPS = 5_000;
     /// @notice After this the host may resolve without missing words (they count as no tip).
     uint256 public constant SEAL_TIMEOUT = 10 minutes;
+    /// @notice A host this long without a move can't hold the table: anyone may walk the room away.
+    uint256 public constant HOST_TIMEOUT = 30 minutes;
 
     Snitch public immutable snitchGame;
 
@@ -201,7 +205,7 @@ contract SnitchRooms is ZamaEthereumConfig {
     /// @notice Host only. Locks the seats and draws the snitch.
     function startRoom(uint256 id) external {
         Room storage r = _open(id);
-        if (msg.sender != r.host) revert NotHost();
+        _hostMove(r);
 
         // 16-bit randomness keeps the modulo bias below 0.05%
         euint8 snitch = FHE.asEuint8(FHE.rem(FHE.randEuint16(), uint16(r.crew)));
@@ -234,7 +238,7 @@ contract SnitchRooms is ZamaEthereumConfig {
     /// @notice Same team and plan rules as `Snitch.runJob`.
     function propose(uint256 id, uint16 team, uint8 rung, uint16 takeBps) external {
         Room storage r = _playing(id);
-        if (msg.sender != r.host) revert NotHost();
+        _hostMove(r);
         if (r.pending) revert Pending();
         Table storage t = _tables[r.chapter];
         if (r.job >= t.jobs.length) revert NoJobsLeft();
@@ -280,7 +284,7 @@ contract SnitchRooms is ZamaEthereumConfig {
     /// @notice Host only, once all team humans sealed or after SEAL_TIMEOUT.
     function resolve(uint256 id) external {
         Room storage r = _playing(id);
-        if (msg.sender != r.host) revert NotHost();
+        _hostMove(r);
         if (!r.pending) revert NoPending();
         uint16 teamHumans = r.team & r.humans;
         if (r.sealedMask != teamHumans && block.timestamp < uint256(r.proposedAt) + SEAL_TIMEOUT) revert NotReady();
@@ -327,7 +331,7 @@ contract SnitchRooms is ZamaEthereumConfig {
     /// @notice Host only, costs a favor. Lies 1 / tailWrongBound of the time.
     function tail(uint256 id, uint8 seat) external returns (ebool seen) {
         Room storage r = _playing(id);
-        if (msg.sender != r.host) revert NotHost();
+        _hostMove(r);
         _lightsOn(r);
         uint16 bit = _seatBit(r, seat);
         if (r.favors == 0) revert NoFavorsLeft();
@@ -345,7 +349,7 @@ contract SnitchRooms is ZamaEthereumConfig {
     /// @notice Host only, once per room. True if the snitch is in `pair` (two seats).
     function wiretap(uint256 id, uint16 pair) external returns (ebool tapped) {
         Room storage r = _playing(id);
-        if (msg.sender != r.host) revert NotHost();
+        _hostMove(r);
         if (!_tables[r.chapter].hasWiretap) revert NoWiretap();
         _lightsOn(r);
         if (r.wiretapUsed) revert WiretapUsed();
@@ -362,7 +366,7 @@ contract SnitchRooms is ZamaEthereumConfig {
     /// @notice Host only. `seat` leaves the crew. Right: bag doubles. Wrong: heat + 1.
     function accuse(uint256 id, uint8 seat) external returns (ebool right) {
         Room storage r = _playing(id);
-        if (msg.sender != r.host) revert NotHost();
+        _hostMove(r);
         if (r.pending) revert Pending();
         uint16 bit = _seatBit(r, seat);
 
@@ -380,10 +384,11 @@ contract SnitchRooms is ZamaEthereumConfig {
         emit Accused(id, seat, FHE.toBytes32(right), FHE.toBytes32(r.bag), FHE.toBytes32(r.heat));
     }
 
-    /// @notice Host only. Drops a pending job and makes payout, snitch and heat publicly decryptable.
+    /// @notice The host, or anyone once the host has gone `HOST_TIMEOUT` without a move, so a room can't be
+    ///         held hostage. Drops a pending job and makes payout, snitch and heat publicly decryptable.
     function walkAway(uint256 id) external {
         Room storage r = _playing(id);
-        if (msg.sender != r.host) revert NotHost();
+        if (msg.sender != r.host && block.timestamp <= uint256(r.lastMove) + HOST_TIMEOUT) revert NotHost();
         euint32 payout = FHE.select(
             FHE.ge(r.heat, RAID_HEAT),
             FHE.asEuint32(0),
@@ -450,6 +455,7 @@ contract SnitchRooms is ZamaEthereumConfig {
         v.takeBps = r.takeBps;
         v.sealedMask = r.sealedMask;
         v.proposedAt = r.proposedAt;
+        v.lastMove = r.lastMove;
     }
 
     function seatOf(uint256 id, address player) external view returns (bool seated, uint8 seat) {
@@ -503,6 +509,12 @@ contract SnitchRooms is ZamaEthereumConfig {
             Snitch.Job memory sj = c.jobs[i];
             t.jobs.push(Job({team: sj.team, take: sj.take, hot: sj.hot, dark: sj.dark, need: sj.need, ban: sj.ban}));
         }
+    }
+
+    /// @dev Every host action: only the host, and it keeps the room alive.
+    function _hostMove(Room storage r) internal {
+        if (msg.sender != r.host) revert NotHost();
+        r.lastMove = uint64(block.timestamp);
     }
 
     function _room(uint256 id) internal view returns (Room storage r) {
