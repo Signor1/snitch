@@ -12,26 +12,58 @@ import { gameAccount } from "./wallet";
 export const sponsorshipReady = () => import.meta.env.VITE_GASLESS !== "off";
 
 type Send = (call: { to: Address; data: Hex }) => Promise<Hex>;
-let sender: Promise<Send> | null = null;
+// One sender per game account: signing out and back in as someone else must not reuse the old owner.
+const senders = new Map<Address, Promise<Send>>();
 
 export function sponsored(pub: PublicClient): Promise<Send> {
-  sender ??= (async () => {
+  const owner = gameAccount();
+  let sender = senders.get(owner.address);
+  if (sender) return sender;
+  sender = (async () => {
     const url = `${location.origin}/api/pimlico`;
-    const pimlico = createPimlicoClient({ transport: http(url), entryPoint: { address: entryPoint08Address, version: "0.8" } });
-    const owner = gameAccount();
-    const account = await to7702SimpleSmartAccount({ client: pub, owner, entryPoint: { address: entryPoint08Address, version: "0.8" } });
+    const pimlico = createPimlicoClient({
+      transport: http(url),
+      entryPoint: { address: entryPoint08Address, version: "0.8" },
+    });
+    const account = await to7702SimpleSmartAccount({
+      client: pub,
+      owner,
+      entryPoint: { address: entryPoint08Address, version: "0.8" },
+    });
     const client = createSmartAccountClient({
       account,
       chain: sepolia,
       client: pub,
       bundlerTransport: http(url),
       paymaster: pimlico,
-      userOperation: { estimateFeesPerGas: async () => (await pimlico.getUserOperationGasPrice()).fast },
+      userOperation: {
+        estimateFeesPerGas: async () => (await pimlico.getUserOperationGasPrice()).fast,
+      },
     });
     // viem only puts a placeholder 7702 authorization on the first move, so sign the real one.
     const upgrade = async () =>
-      (await account.isDeployed()) ? undefined : owner.signAuthorization({ address: account.authorization.address, chainId: sepolia.id, nonce: await pub.getTransactionCount({ address: owner.address }) });
-    return async (call) => client.sendTransaction({ to: call.to, data: call.data, value: 0n, authorization: await upgrade() });
+      (await account.isDeployed())
+        ? undefined
+        : owner.signAuthorization({
+            address: account.authorization.address,
+            chainId: sepolia.id,
+            nonce: await pub.getTransactionCount({ address: owner.address }),
+          });
+    return async (call) => {
+      const hash = await client.sendUserOperation({
+        calls: [{ to: call.to, data: call.data, value: 0n }],
+        authorization: await upgrade(),
+      });
+      const op = await client.waitForUserOperationReceipt({
+        hash,
+        timeout: 150_000,
+      });
+      // The bundle transaction succeeds even when our call inside it reverts: check the operation itself.
+      if (!op.success) throw new Error(op.reason ? `The move was refused: ${op.reason}` : "The move was refused on-chain");
+      return op.receipt.transactionHash;
+    };
   })();
+  sender.catch(() => senders.delete(owner.address));
+  senders.set(owner.address, sender);
   return sender;
 }

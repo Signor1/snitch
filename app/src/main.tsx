@@ -7,6 +7,8 @@ import { Boot } from "./shell/Boot";
 import { IntroFilm } from "./shell/IntroFilm";
 
 import { Curtain } from "./shell/Curtain";
+import { Guard } from "./shell/Guard";
+import { Title } from "./shell/Title";
 import { AssetBadge, ScreenLoader } from "./shell/Loader";
 import { resumeWallet } from "./chain/store";
 import { startSync } from "./chain/account";
@@ -48,28 +50,34 @@ createRoot(document.getElementById("root")!).render(
     {/* navigations are transitions: the current screen stays up until the next one can draw, never a spinner */}
     <BrowserRouter useTransitions>
       {/* One persistent 3D world; routes are HUD layers on top. */}
-      <Suspense fallback={null}>
-        <World />
-      </Suspense>
+      <Title />
+      {/* if the GPU gives out, the menus still work */}
+      <Guard quiet>
+        <Suspense fallback={null}>
+          <World />
+        </Suspense>
+      </Guard>
       <Curtain />
       <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_label]:pointer-events-auto [&_select]:pointer-events-auto [&_textarea]:pointer-events-auto">
-        <Suspense fallback={<ScreenLoader />}>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/identity" element={<Identity />} />
-            <Route path="/city" element={<City />} />
-            <Route path="/run/:n" element={<Run />} />
-            <Route path="/evidence" element={<Evidence />} />
-            <Route path="/rooms" element={<Rooms />} />
-            <Route path="/room/:code" element={<Room />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/shop" element={<Shop />} />
-            <Route path="/record" element={<Record />} />
-            <Route path="/record/:address" element={<Record />} />
-            {import.meta.env.DEV && <Route path="/lab" element={<Lab />} />}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+        <Guard>
+          <Suspense fallback={<ScreenLoader />}>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/identity" element={<Identity />} />
+              <Route path="/city" element={<City />} />
+              <Route path="/run/:n" element={<Run />} />
+              <Route path="/evidence" element={<Evidence />} />
+              <Route path="/rooms" element={<Rooms />} />
+              <Route path="/room/:code" element={<Room />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/record" element={<Record />} />
+              <Route path="/record/:address" element={<Record />} />
+              {import.meta.env.DEV && <Route path="/lab" element={<Lab />} />}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </Guard>
       </div>
       <IntroFilm />
       <Boot />

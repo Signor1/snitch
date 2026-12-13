@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "SNITCH — someone at your table is talking",
+  "short_name": "SNITCH",
+  "description": "A heist game where one of your crew works for the police. The contract picks the snitch with encrypted randomness on Zama's FHEVM, so nobody can see who, not even us.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Play the story", "short_name": "Play", "url": "/city", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Play with friends", "short_name": "Rooms", "url": "/rooms", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "The record", "short_name": "Record", "url": "/record", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "/og.jpg", "sizes": "1200x630", "type": "image/jpeg", "form_factor": "wide", "label": "SNITCH: someone at your table is talking" }
+  ]
+}

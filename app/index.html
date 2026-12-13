@@ -2,15 +2,72 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#050505" />
-    <meta name="description" content="You run a crew of thieves. One of them is talking to the police. Find the snitch before the big score." />
-    <meta property="og:title" content="SNITCH — someone at your table is talking" />
-    <meta property="og:description" content="A crime game where the traitor is sealed by encryption. Nobody can see who it is, not even us." />
     <title>SNITCH — someone at your table is talking</title>
+    <meta name="description" content="A heist game where one of your crew works for the police. The contract picks the snitch with encrypted randomness on Zama's FHEVM, so nobody can see who, not even us. Live on Ethereum Sepolia; no wallet or gas needed." />
+    <link rel="canonical" href="https://snitch-bne.pages.dev/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="application-name" content="SNITCH" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!-- icons and install -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SNITCH" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- link previews (X, Discord, Telegram, Slack, iMessage). Room invites get their own: functions/room/[code].ts -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SNITCH" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://snitch-bne.pages.dev/" />
+    <meta property="og:title" content="SNITCH — someone at your table is talking" />
+    <meta property="og:description" content="A heist game where the snitch is sealed on-chain with Zama FHEVM. Nobody can see who, not even us." />
+    <meta property="og:image" content="https://snitch-bne.pages.dev/og.jpg" />
+    <meta property="og:image:secure_url" content="https://snitch-bne.pages.dev/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SNITCH: a crew around a table in a neon back room. Someone at your table is talking." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SNITCH — someone at your table is talking" />
+    <meta name="twitter:description" content="A heist game where the snitch is sealed on-chain with Zama FHEVM. Nobody can see who, not even us." />
+    <meta name="twitter:image" content="https://snitch-bne.pages.dev/og.jpg" />
+    <meta name="twitter:image:alt" content="SNITCH: a crew around a table in a neon back room. Someone at your table is talking." />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "SNITCH",
+        "alternateName": "SNITCH — someone at your table is talking",
+        "url": "https://snitch-bne.pages.dev/",
+        "image": "https://snitch-bne.pages.dev/og.jpg",
+        "description": "A heist and social-deduction game on Ethereum Sepolia. One crew member is a police informant, drawn and kept encrypted by a smart contract using Zama's FHEVM, and revealed with a decryption proof only when you walk away.",
+        "genre": ["Strategy", "Social deduction", "Heist"],
+        "gamePlatform": "Web browser",
+        "applicationCategory": "Game",
+        "operatingSystem": "Any",
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 9 },
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
+    <noscript>
+      <p style="font-family: system-ui, sans-serif; color: #ece6f7; background: #050505; padding: 2rem; margin: 0; min-height: 100vh">
+        SNITCH is a 3D game that runs in your browser. Please turn on JavaScript to play.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

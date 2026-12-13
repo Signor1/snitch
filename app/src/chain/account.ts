@@ -4,7 +4,16 @@ import { useSnitch } from "../game/store";
 import { useProfile } from "../settings/store";
 import { createPasskey, PasskeyError, signInWithPasskey, type PasskeyProblem } from "./passkey";
 import { merge, packClues, packStars, PROFILE, readSave, writeSave } from "./profile";
+import { useChain } from "./store";
 import { clearGameKey, gameAccount, hasGameKey, setGameKey } from "./wallet";
+
+// The game key changed: a connected game wallet must follow it, or moves would go out from the old address.
+function followKey(signedOut = false) {
+  const c = useChain.getState();
+  if (c.wallet?.kind !== "game") return;
+  c.disconnect();
+  if (!signedOut) void c.connect("game");
+}
 
 // Who is playing. "passkey": the wallet comes from a passkey and follows the player to any device.
 // "device": a key kept on this device only (browsers without passkey support, or the player's choice).
@@ -90,6 +99,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     try {
       const { key } = await createPasskey(name);
       setGameKey(key);
+      followKey();
       write(MARK, "passkey");
       set({ kind: "passkey", address: gameAccount().address, busy: undefined });
       return true;
@@ -105,6 +115,7 @@ export const useAccount = create<AccountState>((set, get) => ({
     try {
       const { key } = await signInWithPasskey();
       setGameKey(key);
+      followKey();
       write(MARK, "passkey");
       const address = gameAccount().address;
       set({ kind: "passkey", address });
@@ -127,6 +138,7 @@ export const useAccount = create<AccountState>((set, get) => ({
 
   signOut() {
     clearGameKey();
+    followKey(true);
     write(MARK, null);
     // this device forgets the player; a passkey account comes back with the passkey
     for (const k of ["snitch:progress", "snitch:evidence"]) write(k, null);

@@ -20,7 +20,7 @@ export function ChainPanel() {
       <p className="mt-2 text-sm text-mist-dim">
         {c.mode === "practice"
           ? "Plays instantly in your browser. Same rules, nothing recorded."
-          : "Every move is a real transaction. The snitch is drawn on-chain and stays encrypted; the reveal comes with a proof anyone can check. Chapters 1–3."}
+          : "Every move is a real transaction. The snitch is drawn on-chain and stays encrypted; the reveal comes with a proof anyone can check. All eight chapters."}
       </p>
 
       {c.mode === "chain" &&

@@ -44,7 +44,7 @@ Difficulties: **Street**, **Made** (x2 payout) and **Kingpin** (x3).
 
 Every chapter rule above is enforced by the contract, not the client.
 
-Other modes: **Daily job** (same table and same snitch for everyone that day), **Endless night** (twenty jobs, each bigger than the last), and **rooms**, where friends join from their own phones and one of them might be the snitch.
+Other modes: **Daily job** (practice only: the same table and snitch for everyone that day, from a seed anyone can compute), **Endless night** (twenty jobs, each bigger than the last), and **rooms**, where friends join from their own phones and one of them might be the snitch.
 
 ## What stays secret
 
@@ -54,7 +54,7 @@ Other modes: **Daily job** (same table and same snitch for everyone that day), *
 | Job results, your bag, your heat, tails, the wiretap | You |
 | A friend's role in a room | That friend |
 | A friend's sealed "talk / stay quiet" | Nobody. The contract only keeps `isSnitch AND talk` |
-| Your balance when you pay | You. The shop only learns "paid in full: yes/no" |
+| Your balance when you pay | You. Everyone else only learns "paid in full: yes/no" |
 
 Scores are written by `settle`, which checks Zama's decryption proof against the stored handles. Nobody can post a fake score, including us.
 
@@ -79,7 +79,7 @@ Players don't need a wallet, ETH, a password or a seed phrase.
 1. **Account.** The account is a passkey (Face ID, fingerprint or screen lock). The WebAuthn PRF extension returns the same secret every time the same passkey is used, and the wallet key is derived from it, so the same wallet comes back on every device the passkey syncs to (Apple, Google, a password manager). The key is cached in local storage; losing it loses nothing. Browsers without passkey PRF fall back to a key kept on the device, which can be exported or later protected with a passkey.
 2. **EIP-7702.** The first move carries a signed authorization that delegates the address to a SimpleAccount. The address doesn't change, so `msg.sender` is still the player and Zama's ACL and private decryption work as normal.
 3. **ERC-4337.** Each move is a user operation sent to Pimlico's bundler; Pimlico's paymaster pays the gas.
-4. **Secret key.** The browser never sees the Pimlico key. It calls `/api/pimlico` on our own site, a Cloudflare Pages Function that adds the key and only forwards operations that call our contracts.
+4. **Secret key.** The browser never sees the Pimlico key. It calls `/api/pimlico` on our own site, a Cloudflare Pages Function that adds the key. It only forwards operations from an account delegated to the stock SimpleAccount (checked against the 7702 authorization or the live on-chain code), calling our contracts with no ETH attached and gas within set caps (`app/server/pimlico.ts`, tested in `pimlico.test.ts`).
 5. **Decryption.** The same browser key signs the EIP-712 permit for Zama's relayer, so results appear without a pop-up.
 
 Players who prefer their own wallet can connect it; they approve each move and pay their own gas.
@@ -113,13 +113,13 @@ The host opens a room and shares its link; friends open it on their own phones a
 - **One interface for the rules.** Everything that touches the table goes through `TableEngine` (`start`, `runJob`, `tail`, `wiretap`, `accuse`, `walkAway`). There are three implementations: a practice table in the browser, the solo table on `Snitch`, and the room table on `SnitchRooms`. The game, the HUD and the 3D scenes don't know which one they're on.
 - **Layers.** Screens arrange HUD pieces; HUD pieces read the store; the store calls actions; actions talk only to the engine. The 3D world reads the store and never writes to it.
 - **The contract is the source of truth.** The client works out the public plan (risk and take share) and the contract checks it. Hidden state lives only on-chain. After a reload the game rebuilds the run from the contract, plus a small local save for things the chain doesn't need (clues, crew mood).
-- **Static site.** No game server. The only server code is the Pimlico proxy, about forty lines.
+- **Static site.** No game server. The only server code is the Pimlico proxy and a link-preview rewrite for room invites.
 
 Repo layout:
 
 ```
 contracts/contracts/   Snitch, SnitchRooms, SnitchPass, SnitchWardrobe, SnitchPots
-contracts/test/        55 tests on the FHEVM mock, each transaction checked against the HCU limits
+contracts/test/        63 tests on the FHEVM mock, each transaction checked against the HCU limits
 contracts/chapters.json chapters 4-8, exported from the app so both sides play the same numbers
 app/src/game/          rules, chapters, the practice table, the suspicion meter
 app/src/chain/         Sepolia tables, sending, decryption, shop
@@ -136,8 +136,17 @@ STORY.md               the full script
 - **Privacy by default, reveal on purpose.** A value becomes public only through `makePubliclyDecryptable`, and the contract only accepts it back with a KMS proof (`checkSignatures` against stored handles, in a fixed order).
 - **One source of truth.** The contract decides; the client explains. Chapter tables are exported from one file to the other and a test fails if they drift.
 - **Small, single-purpose pieces.** One handler per player action, one HUD component per job, one engine interface for every table.
-- **Test the rules, not the pixels.** 55 contract tests (with HCU limits) and 44 app tests cover every chapter rule, task type and payment path.
-- **Fail softly.** Every chain call has a timeout, a retry where it's safe, and a plain message when it fails. Moves are idempotent, so retrying never double-sends.
+- **Test the rules, not the pixels.** 63 contract tests (with HCU limits) and 66 app tests cover every chapter rule, task type, payment path and the gas proxy.
+- **Fail softly.** Every chain call has a timeout, a retry where it's safe, and a plain message when it fails. Moves are idempotent, so retrying never double-sends, and a sponsored move only counts if its user operation succeeded, not just the bundle around it.
+
+## Known limits
+
+Honest edges of the current contracts, found in review. None of them reveals an encrypted value.
+
+- **Scores are best-of.** Starting a chapter again replaces an unfinished run, and the record keeps your best settled result. You still never see the snitch: a restart just draws a new one.
+- **Room pots follow the seat.** A buy-in is tied to the seat that paid; leaving an open room after paying gives up that share. Only the host can start or end a room.
+- **One person, one seat.** A host could sit a second wallet at their own table. Roles are private per address, not per person.
+- **The save is public.** `SnitchProfile` (names, looks, practice stars) is self-reported and readable by anyone; the game's secrets live only in `Snitch`.
 
 ## Contracts (Sepolia, verified)
 

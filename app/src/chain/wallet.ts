@@ -44,6 +44,9 @@ export function gameWallet(): Wallet {
 /** Puts a key in place: one unlocked by a passkey, or a fresh device-only one. */
 export function setGameKey(key: `0x${string}`) {
   try {
+    // A device key being replaced may still own on-chain runs, stars or a pass: keep it, never drop it.
+    const old = localStorage.getItem(KEY);
+    if (old && old.toLowerCase() !== key.toLowerCase() && /^0x[0-9a-fA-F]{64}$/.test(old)) localStorage.setItem(`${KEY}:prev:${privateKeyToAccount(old as `0x${string}`).address}`, old);
     localStorage.setItem(KEY, key);
   } catch {
     /* private mode: the key lives for this visit only */
