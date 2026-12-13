@@ -120,7 +120,7 @@ export function Planner() {
     <Sheet label="Plan">
         {s.busy && s.busy !== "job" ? (
           <div className="flex min-h-36 items-center justify-center p-6">
-            <Ritual phase={s.phase ?? "sending"} label={BUSY_COPY[s.busy]} />
+            <Ritual chain={s.onChain} phase={s.phase ?? "sending"} label={BUSY_COPY[s.busy]} />
           </div>
         ) : (
           <AnimatePresence mode="wait" initial={false}>

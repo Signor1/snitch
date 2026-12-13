@@ -36,6 +36,7 @@ export function Phone() {
 export function JobBanner() {
   const cut = useSnitch((s) => s.cut);
   const phase = useSnitch((s) => s.phase);
+  const onChain = useSnitch((s) => s.onChain);
   const crew = useSnitch((s) => s.crew);
   const prompt = useSnitch((s) => s.prompt);
   if (!cut) return null;
@@ -49,7 +50,7 @@ export function JobBanner() {
           <motion.div key={cut.beat} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-3">
             <p className="eyebrow text-mist-dim">{cut.job}</p>
             <p className="display-soft text-2xl text-mist">{cut.beat === "arrive" ? "Rolling up." : INSIDE_LINE[cut.target].replace("{lead}", crew[cut.team[0]]?.name ?? "The crew")}</p>
-            <Ritual phase={phase ?? "sending"} label={phase === "decrypting" ? "Word is coming back, for your eyes only" : "Nobody can see how this ends. Not even us."} />
+            <Ritual chain={onChain} phase={phase ?? "sending"} label={phase === "decrypting" ? "Word is coming back, for your eyes only" : "Nobody can see how this ends. Not even us."} />
           </motion.div>
         ) : cut.state === "clean" ? (
           <motion.div key="clean" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center">

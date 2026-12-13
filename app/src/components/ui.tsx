@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Lock, LockOpen, Volume2, VolumeX } from "lucide-react";
+import { Check, Lock, LockOpen, Volume2, VolumeX } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -77,22 +77,51 @@ const PHASE_COPY: Record<string, string> = {
   decrypting: "Word is coming back, for your eyes only",
 };
 
-export function Ritual({ phase, label }: { phase?: string; label?: string }) {
+// The path of an on-chain move, so the wait reads as progress: what's done, what's happening now.
+const STAGES = [
+  { phase: "signing", label: "Signed" },
+  { phase: "sending", label: "On Sepolia" },
+  { phase: "sealing", label: "Computed sealed" },
+  { phase: "decrypting", label: "Decrypted for you" },
+] as const;
+
+/** `chain`: an on-chain move, shown as its stages. Otherwise one quiet bar. */
+export function Ritual({ phase, label, chain }: { phase?: string; label?: string; chain?: boolean }) {
   if (!phase || phase === "done") return null;
+  const at = STAGES.findIndex((s) => s.phase === phase);
   return (
     <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
-      <span className="text-sm text-mist">{label ?? PHASE_COPY[phase]}</span>
-      <span className="relative h-[2px] w-44 overflow-hidden rounded-full bg-line">
-        <motion.span
-          className="absolute inset-y-0 w-1/3 rounded-full bg-cyan"
-          animate={{ x: ["-100%", "300%"] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
-        />
-      </span>
+      <span className="text-center text-sm text-mist">{label ?? PHASE_COPY[phase]}</span>
+      {chain && at >= 0 ? (
+        <ol className="grid w-full max-w-xs grid-cols-4" aria-label={`Step ${at + 1} of ${STAGES.length}: ${STAGES[at].label}`}>
+          {STAGES.map((s, i) => (
+            <li key={s.phase} className="relative flex flex-col items-center gap-1.5 px-0.5">
+              {/* the line from the previous step to this one */}
+              {i > 0 && <span className={clsx("absolute top-[7px] right-1/2 left-[-50%] h-px", i <= at ? "bg-cyan/70" : "bg-line")} aria-hidden />}
+              <span className="relative grid size-4 place-items-center rounded-full bg-ink-raised">
+                {i < at ? (
+                  <Check className="size-3.5 text-cyan" strokeWidth={3} aria-hidden />
+                ) : (
+                  <motion.span
+                    className={clsx("block size-2 rounded-full", i === at ? "bg-cyan" : "bg-line")}
+                    animate={i === at ? { opacity: [1, 0.35, 1], scale: [1, 1.25, 1] } : undefined}
+                    transition={i === at ? { duration: 1.1, repeat: Infinity } : undefined}
+                    aria-hidden
+                  />
+                )}
+              </span>
+              <span className={clsx("text-center text-[0.7rem] font-semibold leading-tight", i < at ? "text-cyan" : i === at ? "text-mist" : "text-mist-faint")}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <span className="relative h-[2px] w-44 overflow-hidden rounded-full bg-line">
+          <motion.span className="absolute inset-y-0 w-1/3 rounded-full bg-cyan" animate={{ x: ["-100%", "300%"] }} transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }} />
+        </span>
+      )}
     </div>
   );
 }
-
 
 export function Stars({ n, size = 14 }: { n: number; size?: number }) {
   return (

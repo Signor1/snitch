@@ -75,7 +75,7 @@ export default function Shop() {
 
         {(busy || note) && (
           <div className="mt-5 flex min-h-12 items-center">
-            {busy ? <Ritual phase={busy.phase ?? "sending"} label={busy.phase === "decrypting" ? "Checking the payment with Zama's proof" : busy.what} /> : note && <p className={clsx("text-sm", note.tone === "good" ? "text-cyan" : "text-heat")}>{note.text}</p>}
+            {busy ? <Ritual chain phase={busy.phase ?? "sending"} label={busy.phase === "decrypting" ? "Checking the payment with Zama's proof" : busy.what} /> : note && <p className={clsx("text-sm", note.tone === "good" ? "text-cyan" : "text-heat")}>{note.text}</p>}
           </div>
         )}
 
