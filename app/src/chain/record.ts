@@ -1,7 +1,7 @@
 import { getAbiItem, type Abi, type Address, type Hex } from "viem";
 import snitchAbi from "./abi/Snitch.json";
 import addresses from "./abi/addresses.json";
-import { logsClient } from "./wallet";
+import { logsClient, publicClient } from "./wallet";
 
 // Read from `Settled` events. A run only settles after the contract checks its KMS proof.
 const A = (addresses as Record<string, Record<string, string | number>>)["11155111"];
@@ -81,3 +81,22 @@ export function standings(runs: SettledRun[]): Standing[] {
 export const isNobody = (seat: number) => seat === NOBODY;
 export const txLink = (tx: Hex) => `https://sepolia.etherscan.io/tx/${tx}`;
 export const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
+
+/**
+ * Runs dropped without settling. The contract counts every run it starts (`runOf(player).run`), so this is
+ * public: a player who restarts to re-roll the snitch shows it here. The run in progress isn't counted.
+ */
+export const droppedRuns = (started: number, settled: number, stage: number) => Math.max(0, started - settled - (stage === 1 || stage === 2 ? 1 : 0));
+
+/** started-run counter and stage per player, read from the contract's current state. */
+export async function runCounters(players: Address[]): Promise<Map<string, { started: number; stage: number }>> {
+  const pub = publicClient();
+  const out = new Map<string, { started: number; stage: number }>();
+  await Promise.all(
+    players.map(async (p) => {
+      const r = (await pub.readContract({ address: SNITCH, abi: snitchAbi as Abi, functionName: "runOf", args: [p] })) as readonly unknown[];
+      out.set(p.toLowerCase(), { started: Number(r[0]), stage: Number(r[7]) });
+    }),
+  );
+  return out;
+}

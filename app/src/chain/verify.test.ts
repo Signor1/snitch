@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hex } from "viem";
+import { droppedRuns } from "./record";
 import { mismatches, revealFromClears, revealHandlesOf, sealedProblem, trailOf } from "./verify";
 
 type Ev = Parameters<typeof trailOf>[0][number];
@@ -36,5 +37,12 @@ describe("check it yourself", () => {
     expect(fresh).toEqual({ payout: 900, snitch: 3, heat: 1, skimmer: 255, second: 255 });
     expect(mismatches({ payout: 900, snitch: 3, heat: 1, skimmer: 255, second: 255, bag: 900 }, fresh)).toEqual([]);
     expect(mismatches({ payout: 900, snitch: 4, heat: 1, skimmer: 255, second: 255 }, fresh)).toEqual(["snitch"]);
+  });
+
+  it("counts runs dropped without settling, not the one in progress", () => {
+    expect(droppedRuns(10, 9, 1)).toBe(0); // run 10 is still being played
+    expect(droppedRuns(10, 9, 3)).toBe(1); // the latest run settled, so one earlier run was dropped
+    expect(droppedRuns(12, 9, 1)).toBe(2);
+    expect(droppedRuns(1, 1, 3)).toBe(0);
   });
 });
