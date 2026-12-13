@@ -2,9 +2,49 @@
 
 You run a crew of thieves. One of them is feeding the police. You don't know who, and neither does anyone else: the informant is picked inside a smart contract with encrypted randomness and stays encrypted until you walk away.
 
-Built on Zama's FHEVM for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Ethereum Sepolia.
+- **Play: https://snitch-bne.pages.dev** (phone or desktop). No wallet, no ETH, no faucet: a passkey is the account and every on-chain move is gas-sponsored.
+- **Check a real run: https://snitch-bne.pages.dev/verify**. Your browser re-proves a settled game from Sepolia, no wallet needed.
+- **Contracts:** Ethereum Sepolia, all verified on Etherscan ([list](#contracts-sepolia-verified)).
+- **Video:** _link added on submission_
+
+Built on Zama's FHEVM for the Zama Developer Program, Mainnet Season 5 (Confidential Gaming).
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
+## Why it needs FHE
+
+On a transparent chain this game cannot exist: anyone could read the snitch out of the contract's storage and accuse correctly every time. On a server, whoever runs it could peek. Here the contract plays the whole game on values it cannot read.
+
+| Secret | Who can read it | If it were public |
+|---|---|---|
+| Which crew member is the snitch (`FHE.randEuint16` at `start`) | Nobody, until you walk away; then everyone, with a KMS proof | Read it, accuse, double the bag. No game |
+| Whether the police were waiting on a job, your bag and your heat | Only you (`FHE.allow` to your address) | Anyone could replay your deductions, and the snitch's tip pattern would give them away |
+| What a tail, a rumour or the wiretap found | Only you | Every clue would be shared: the deduction is the game |
+| A friend's role in a room | Only that friend | The snitch is known before the first job |
+| A friend's sealed "talk / stay quiet" | Nobody. The contract only keeps `isSnitch AND talk` | Everyone sees who tried to tip the police |
+| Your balance when you buy in or buy a pass | Only you. Everyone else learns "paid in full: yes/no" | Your wallet is on show to the table |
+
+No `require`, `revert` or event depends on an encrypted value, so even a failed transaction can't leak a role.
+
+## Fairness
+
+- **Randomness is on-chain.** The snitch, the second snitch, the skimmer, the outside man and every job's luck come from `FHE.randEuint*` inside the transaction. Nobody, including the deployer, chooses or sees them. Statistical tests check the draws (`test/snitch/snitch.ts`: "the snitch is spread", "the rung sets the bad-luck rate").
+- **Results are proven.** A value only becomes public through `makePubliclyDecryptable`, and `settle` accepts it back only with Zama's KMS proof, checked against the stored handles in a fixed order. Forged values, a swapped order, a subset, another run's proof and an empty proof are all rejected (tested), and a run settles once.
+- **Anyone can settle.** `settle` is permissionless: any relayer can post the proof, and nobody can post a different result.
+- **Anyone can check.** The [proof page](#check-it-yourself) re-runs the checks in your browser, including Zama's `KMSVerifier` signature check.
+- **Re-rolls are public.** Restarting a run draws a new snitch; the contract counts every run started, and the record shows runs dropped without settling.
+
+## Check it yourself
+
+Every settled run has a proof page: `/verify/<player>/<run>` (or `/verify` for the latest run on Sepolia, and **Check it yourself** on every on-chain ending and on the record). It needs no wallet, and it trusts nothing but Sepolia. The browser:
+
+1. finds the run's `Started` event: the snitch was drawn by `FHE.randEuint16` inside `start`;
+2. checks every move of the run sits between that draw and the reveal, so the secret was sealed while you played;
+3. reads the handles the `WalkedAway` event made public, and only those;
+4. asks Zama's relayer to decrypt them again, then calls Zama's `KMSVerifier` (`verifyDecryptionEIP712KMSSignatures`) to check the key holders' signatures on the result;
+5. compares the fresh values with the `Settled` record.
+
+A proof with a single changed byte is rejected at step 4 (checked against a real Sepolia run). Code: `app/src/chain/verify.ts`, tests in `verify.test.ts`.
 
 ## The story
 
@@ -46,29 +86,18 @@ Every chapter rule above is enforced by the contract, not the client.
 
 Other modes: **Daily job** (practice only: the same table and snitch for everyone that day, from a seed anyone can compute), **Endless night** (twenty jobs, each bigger than the last), and **rooms**, where friends join from their own phones and one of them might be the snitch.
 
-## What stays secret
+## Cost and speed
 
-| | Who can read it |
-|---|---|
-| Which crew member is the snitch | Nobody until you walk away, then everyone (with a KMS proof) |
-| Job results, your bag, your heat, tails, the wiretap | You |
-| A friend's role in a room | That friend |
-| A friend's sealed "talk / stay quiet" | Nobody. The contract only keeps `isSnitch AND talk` |
-| Your balance when you pay | You. Everyone else only learns "paid in full: yes/no" |
+Every transaction stays well under the FHEVM limits: the heaviest (`runJob` at Chapter 5's recruit job) uses 3.4M of the 20M HCU budget. Full table per action in [`contracts/MEASUREMENTS.md`](contracts/MEASUREMENTS.md).
 
-Scores are written by `settle`, which checks Zama's decryption proof against the stored handles. Nobody can post a fake score, including us.
+| Move | FHE work | HCU |
+|---|---|---|
+| `start` | draw the snitch (and skimmer, second snitch) | 0.73M–1.82M |
+| `runJob` | tip check, bad luck, bag and heat | 0.56M–3.44M |
+| `walkAway` | payout, then five values made public | 0.11M–0.37M |
+| `settle` | none: KMS signature check | 0 |
 
-## Check it yourself
-
-Every settled run has a proof page: `/verify/<player>/<run>` (or `/verify` for the latest run on Sepolia, and **Check it yourself** on every on-chain ending and on the record). It needs no wallet, and it trusts nothing but Sepolia. The browser:
-
-1. finds the run's `Started` event: the snitch was drawn by `FHE.randEuint16` inside `start`;
-2. checks every move of the run sits between that draw and the reveal, so the secret was sealed while you played;
-3. reads the handles the `WalkedAway` event made public, and only those;
-4. asks Zama's relayer to decrypt them again, then calls Zama's `KMSVerifier` (`verifyDecryptionEIP712KMSSignatures`) to check the key holders' signatures on the result;
-5. compares the fresh values with the `Settled` record.
-
-A proof with a single changed byte is rejected at step 4 (checked against a real Sepolia run). Code: `app/src/chain/verify.ts`, tests in `verify.test.ts`.
+Measured on Sepolia with a fresh gasless wallet: `start` goes out while the chapter intro plays; a job's encrypted result comes back while the job film runs; cashing out (walk away, public decryption, settle) takes about 35 s; the proof check takes about 4 s.
 
 ## Standards and EIPs
 
@@ -130,16 +159,22 @@ The host opens a room and shares its link; friends open it on their own phones a
 Repo layout:
 
 ```
-contracts/contracts/   Snitch, SnitchRooms, SnitchPass, SnitchWardrobe, SnitchPots
-contracts/test/        63 tests on the FHEVM mock, each transaction checked against the HCU limits
+contracts/contracts/    Snitch (solo), SnitchRooms (friends), SnitchPots (buy-ins), SnitchPass, SnitchWardrobe, SnitchProfile
+contracts/test/snitch/  63 tests on the FHEVM mock, every transaction checked against the HCU limits
 contracts/chapters.json chapters 4-8, exported from the app so both sides play the same numbers
-app/src/game/          rules, chapters, the practice table, the suspicion meter
-app/src/chain/         Sepolia tables, sending, decryption, shop
-app/src/story/         scenes, evidence files
-app/src/world/         the 3D city and the job sets
-app/functions/         Cloudflare Pages Function (the Pimlico proxy)
-SPEC.md                the rules, line by line
-STORY.md               the full script
+app/src/game/           the rules, chapters, the practice table, the suspicion meter (no UI imports, unit tested)
+app/src/chain/          the Sepolia tables, sending, decryption, the shop, the proof check (verify.ts)
+app/src/hud/            one component per step of a job; ProofCheck
+app/src/shell/          boot, menus, pause, error guard, page titles
+app/src/rooms/          rooms between phones, the pot panel
+app/src/story/          scenes and evidence files
+app/src/world/          the 3D city and the job sets (reads the store, never writes it)
+app/server/             the gas proxy rules (pimlico.ts, tested)
+app/functions/          Cloudflare Pages Functions: the gas proxy, room-invite link previews
+relay/                  the practice-room relay (Cloudflare Worker + Durable Objects)
+SPEC.md                 the rules, line by line
+STORY.md                the full script
+docs/                   design notes from development
 ```
 
 ## Principles we followed
@@ -148,7 +183,7 @@ STORY.md               the full script
 - **Privacy by default, reveal on purpose.** A value becomes public only through `makePubliclyDecryptable`, and the contract only accepts it back with a KMS proof (`checkSignatures` against stored handles, in a fixed order).
 - **One source of truth.** The contract decides; the client explains. Chapter tables are exported from one file to the other and a test fails if they drift.
 - **Small, single-purpose pieces.** One handler per player action, one HUD component per job, one engine interface for every table.
-- **Test the rules, not the pixels.** 63 contract tests (with HCU limits) and 70 app tests cover every chapter rule, task type, payment path and the gas proxy.
+- **Test the rules, not the pixels.** 63 contract tests (with HCU limits) and 71 app tests cover every chapter rule, task type, payment path and the gas proxy.
 - **Fail softly.** Every chain call has a timeout, a retry where it's safe, and a plain message when it fails. Moves are idempotent, so retrying never double-sends, and a sponsored move only counts if its user operation succeeded, not just the bundle around it.
 
 ## Known limits
@@ -157,6 +192,7 @@ Honest edges of the current contracts, found in review. None of them reveals an 
 
 - **Room pots** (v2): a buy-in belongs to whoever paid it and only counts while they hold their seat. Payers can take it back in full before the room starts, after leaving, or if the room isn't settled within three days, so no host can lock anyone's money.
 - **Scores are best-of.** Starting a chapter again replaces an unfinished run, and the record keeps your best settled result. You still never see the snitch: a restart just draws a new one.
+- **The host runs a room.** Only the host can resolve jobs and end a room; a host who disappears stalls it. Buy-ins still come back after three days.
 - **One person, one seat.** A host could sit a second wallet at their own table. Roles are private per address, not per person.
 - **The save is public.** `SnitchProfile` (names, looks, practice stars) is self-reported and readable by anyone; the game's secrets live only in `Snitch`.
 
@@ -181,11 +217,11 @@ Solidity 0.8.27, `@fhevm/solidity` 0.11, OpenZeppelin Contracts 5 and Confidenti
 ## Run it
 
 ```bash
-cd contracts && npm ci && npm run test:snitch
-cd app && pnpm install && pnpm dev
+cd contracts && npm ci && npm run test:snitch    # 63 contract tests
+cd app && pnpm install && pnpm test && pnpm dev  # 71 app tests, then the game on localhost
 ```
 
-For gasless play locally, put the Pimlico key in `app/.env.local` (never committed):
+For gasless play locally, copy `app/.env.example` to `app/.env.local` and add the Pimlico key (never committed):
 
 ```
 PIMLICO_API_KEY=...

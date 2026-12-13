@@ -70,7 +70,7 @@ export function Brief() {
               Start the first job
             </Button>
           ) : (
-            <Ritual phase={phase ?? "sending"} label={onChain && busy === "start" && !phase ? "Looking for your run on Sepolia." : open ? "Back to the table. Unlocking your loot and Wanted level, for your eyes only." : onChain ? "Sealing the crew on Sepolia. The snitch is picked on-chain, encrypted. Nobody can see who." : "Practice table: picking the snitch in your browser. Nobody can see who."} />
+            <Ritual chain={onChain} phase={phase ?? "sending"} label={onChain && busy === "start" && !phase ? "Looking for your run on Sepolia." : open ? "Back to the table. Unlocking your loot and Wanted level, for your eyes only." : onChain ? "Sealing the crew on Sepolia. The snitch is picked on-chain, encrypted. Nobody can see who." : "Practice table: picking the snitch in your browser. Nobody can see who."} />
           )}
         </div>
         </Crawl>

@@ -135,7 +135,7 @@ export function PotPanel() {
       )}
       {busy && (
         <div className="mt-3 flex justify-center">
-          <Ritual phase={busy.phase ?? "sending"} label={busy.phase === "decrypting" ? "Checking the payment with Zama's proof" : busy.what} />
+          <Ritual chain phase={busy.phase ?? "sending"} label={busy.phase === "decrypting" ? "Checking the payment with Zama's proof" : busy.what} />
         </div>
       )}
       {note && <p className={clsx("mt-2 text-sm", note.good ? "text-cyan" : "text-heat")}>{note.text}</p>}
