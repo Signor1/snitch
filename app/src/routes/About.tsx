@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { motion } from "motion/react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { ShieldCheck } from "lucide-react";
 import { Logo, Mark } from "../brand/Mark";
 import { Button, TopBar } from "../components/ui";
 import addresses from "../chain/abi/addresses.json";
@@ -109,6 +110,10 @@ export default function About() {
           <p className="mt-4 max-w-3xl text-sm text-mist-faint">
             The plan you send with each job (how much risk, how much greed) is public, so anyone can audit a run. Your score is only recorded after the contract checks the decryption proof, so nobody can fake one.
           </p>
+          <Link to="/verify" className="mt-5 inline-flex h-11 items-center gap-2 rounded-md border border-cyan/60 bg-cyan/[0.08] px-5 font-semibold text-cyan hover:bg-cyan/[0.15]">
+            <ShieldCheck className="size-5" aria-hidden />
+            Check a real run yourself
+          </Link>
         </section>
 
         <section>

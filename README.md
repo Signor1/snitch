@@ -58,6 +58,18 @@ Other modes: **Daily job** (practice only: the same table and snitch for everyon
 
 Scores are written by `settle`, which checks Zama's decryption proof against the stored handles. Nobody can post a fake score, including us.
 
+## Check it yourself
+
+Every settled run has a proof page: `/verify/<player>/<run>` (or `/verify` for the latest run on Sepolia, and **Check it yourself** on every on-chain ending and on the record). It needs no wallet, and it trusts nothing but Sepolia. The browser:
+
+1. finds the run's `Started` event: the snitch was drawn by `FHE.randEuint16` inside `start`;
+2. checks every move of the run sits between that draw and the reveal, so the secret was sealed while you played;
+3. reads the handles the `WalkedAway` event made public, and only those;
+4. asks Zama's relayer to decrypt them again, then calls Zama's `KMSVerifier` (`verifyDecryptionEIP712KMSSignatures`) to check the key holders' signatures on the result;
+5. compares the fresh values with the `Settled` record.
+
+A proof with a single changed byte is rejected at step 4 (checked against a real Sepolia run). Code: `app/src/chain/verify.ts`, tests in `verify.test.ts`.
+
 ## Standards and EIPs
 
 | Standard | Used for |
@@ -136,7 +148,7 @@ STORY.md               the full script
 - **Privacy by default, reveal on purpose.** A value becomes public only through `makePubliclyDecryptable`, and the contract only accepts it back with a KMS proof (`checkSignatures` against stored handles, in a fixed order).
 - **One source of truth.** The contract decides; the client explains. Chapter tables are exported from one file to the other and a test fails if they drift.
 - **Small, single-purpose pieces.** One handler per player action, one HUD component per job, one engine interface for every table.
-- **Test the rules, not the pixels.** 63 contract tests (with HCU limits) and 66 app tests cover every chapter rule, task type, payment path and the gas proxy.
+- **Test the rules, not the pixels.** 63 contract tests (with HCU limits) and 70 app tests cover every chapter rule, task type, payment path and the gas proxy.
 - **Fail softly.** Every chain call has a timeout, a retry where it's safe, and a plain message when it fails. Moves are idempotent, so retrying never double-sends, and a sponsored move only counts if its user operation succeeded, not just the bundle around it.
 
 ## Known limits

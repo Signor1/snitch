@@ -1,7 +1,7 @@
 import { getAbiItem, type Abi, type Address, type Hex } from "viem";
 import snitchAbi from "./abi/Snitch.json";
 import addresses from "./abi/addresses.json";
-import { publicClient } from "./wallet";
+import { logsClient } from "./wallet";
 
 // Read from `Settled` events. A run only settles after the contract checks its KMS proof.
 const A = (addresses as Record<string, Record<string, string | number>>)["11155111"];
@@ -27,7 +27,7 @@ export interface SettledRun {
 
 /** Newest first. Reads in chunks because public nodes cap log ranges. */
 export async function settledRuns(player?: Address): Promise<SettledRun[]> {
-  const pub = publicClient();
+  const pub = logsClient();
   const latest = await pub.getBlockNumber();
   const out: SettledRun[] = [];
   const STEP = 40_000n;
