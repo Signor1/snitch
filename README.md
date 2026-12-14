@@ -5,7 +5,7 @@ You run a crew of thieves. One of them is feeding the police. You don't know who
 - **Play: https://snitch-bne.pages.dev** (phone or desktop). No wallet, no ETH, no faucet: a passkey is the account and every on-chain move is gas-sponsored.
 - **Check a real run: https://snitch-bne.pages.dev/verify**. Your browser re-proves a settled game from Sepolia, no wallet needed.
 - **Contracts:** Ethereum Sepolia, all verified on Etherscan ([list](#contracts-sepolia-verified)).
-- **Video:** _link added on submission_
+- **Video (2:51):** https://x.com/OneSignor/status/2132524610549923979
 
 Built on Zama's FHEVM for the Zama Developer Program, Mainnet Season 5 (Confidential Gaming).
 
